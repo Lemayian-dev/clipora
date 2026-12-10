@@ -1,6 +1,6 @@
 {
   "name": "clipora",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Clipora — a fast, local-first, privacy-focused clipboard manager built with Tauri, Rust, and SvelteKit. Everything you copy, beautifully organized.",
   "author": "Lemayian-dev",
   "homepage": "https://github.com/Lemayian-dev/clipora",
