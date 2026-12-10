@@ -34,7 +34,7 @@
       "endpoints": [
         "https://github.com/Lemayian-dev/clipora/releases/latest/download/latest.json"
       ],
-      "pubkey": "REPLACE_WITH_YOUR_OWN_MINISIGN_PUBLIC_KEY"
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZFRDkzQkM2NTBCNjI5MjMKUldRaktiWlF4anZaL3JwNjVSYzNpaG45dXJJOER4QXhhcEtYTmtQNnE3R1hKcTlETHZLaW1nRXoK"
     }
   },
   "bundle": {
