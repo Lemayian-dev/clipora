@@ -69,7 +69,7 @@ For the updater to ship verifiable updates, set these under
 ### Generating updater signing keys
 
 ```bash
-npm run tauri signer generate -- -w ~/.tauri/ortu.key
+npm run tauri signer generate -- -w ~/.tauri/clipora.key
 ```
 
 - Keep the **private** key secret (store as `TAURI_SIGNING_PRIVATE_KEY`).
@@ -83,7 +83,7 @@ npm run tauri signer generate -- -w ~/.tauri/ortu.key
    notice. **Download update** opens the installer matching the user's OS and
    architecture; they install it themselves.
 
-Ortu deliberately does **not** download and install updates in place. That path
+Clipora deliberately does **not** download and install updates in place. That path
 needs code-signed builds to be reliable — see
 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) — and until signing is in place
 it failed on shipped builds. The check is still signature-backed: `latest.json`

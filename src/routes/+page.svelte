@@ -517,7 +517,7 @@
 
   async function performExport() {
     try {
-      const path = await save({ filters: [{ name: "JSON", extensions: ["json"] }], defaultPath: `ortu_backup_${new Date().toISOString().split("T")[0]}.json` });
+      const path = await save({ filters: [{ name: "JSON", extensions: ["json"] }], defaultPath: `clipora_backup_${new Date().toISOString().split("T")[0]}.json` });
       if (!path) return;
       processingIO = true;
       await invoke("backup_data", { path, groups: exportSelectedGroups.length > 0 ? exportSelectedGroups : [] });
@@ -549,7 +549,7 @@
 
   async function exportAllTxt() {
     try {
-      const path = await save({ filters: [{ name: "Text", extensions: ["txt"] }], defaultPath: "ortu_full_export.txt" });
+      const path = await save({ filters: [{ name: "Text", extensions: ["txt"] }], defaultPath: "clipora_full_export.txt" });
       if (path && typeof path === "string") { await invoke("export_all_txt", { path }); showToast("Export successful", "success"); }
     } catch (e) { showToast("Export failed: " + e, "error"); }
   }
@@ -934,7 +934,7 @@
   {#if updateAvailable}
     <div class="mx-3 mt-2 flex items-center justify-between rounded-lg bg-[#AEB291]/[0.07] border border-[#AEB291]/[0.15] px-3 py-2">
       <p class="text-[11px] text-fg/50">
-        Ortu <span class="font-semibold text-fg/80">v{latestVersion}</span> is available
+        Clipora <span class="font-semibold text-fg/80">v{latestVersion}</span> is available
       </p>
       <div class="flex items-center gap-3 shrink-0">
         <button onclick={openUpdateDownload} class="text-[11px] font-semibold text-[#AEB291] hover:text-fg transition-colors">Download update →</button>
@@ -950,7 +950,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <p class="text-[12px] font-semibold text-fg/75">Accessibility permission needed</p>
-          <p class="mt-0.5 text-[11px] text-fg/35 leading-relaxed">Enable <span class="text-fg/60 font-medium">Ortu</span> in System Settings → Privacy & Security → Accessibility.</p>
+          <p class="mt-0.5 text-[11px] text-fg/35 leading-relaxed">Enable <span class="text-fg/60 font-medium">Clipora</span> in System Settings → Privacy & Security → Accessibility.</p>
         </div>
         <div class="flex shrink-0 items-center gap-1.5 mt-0.5">
           <button onclick={refreshMacAccessibilityStatus} disabled={checkingMacAccessibility}
@@ -1628,25 +1628,25 @@
     <div class="modal-box w-full max-w-sm">
       <div class="px-5 py-4 border-b border-overlay/[0.06] flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <img src="/logo.png" alt="Ortu" class="w-9 h-9 rounded-xl" />
-          <div><h3 class="text-[14px] font-semibold text-fg/80">Ortu</h3><p class="text-[11px] text-fg/30">Clipboard Manager</p></div>
+          <img src="/logo.png" alt="Clipora" class="w-9 h-9 rounded-xl" />
+          <div><h3 class="text-[14px] font-semibold text-fg/80">Clipora</h3><p class="text-[11px] text-fg/30">Clipboard Manager</p></div>
         </div>
         <button onclick={() => (showAboutModal = false)} class="text-fg/25 hover:text-fg/70 transition-colors" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="p-5 space-y-4">
         <div class="text-center">
           <div class="text-[28px] font-bold text-fg/70 tracking-tight">v{appVersion}</div>
-          <p class="text-[11px] text-fg/30 mt-1">Privacy-focused clipboard manager</p>
+          <p class="text-[11px] text-fg/30 mt-1">Everything you copy, beautifully organized.</p>
         </div>
         <div class="p-3 bg-overlay/[0.03] rounded-xl border border-overlay/[0.05]">
-          <div class="text-[9px] font-semibold uppercase tracking-[0.1em] text-fg/20 mb-1.5">Developer</div>
-          <div class="text-[13px] font-medium text-fg/60">Abhijith P Subash</div>
+          <div class="text-[9px] font-semibold uppercase tracking-[0.1em] text-fg/20 mb-1.5">Maintainer</div>
+          <div class="text-[13px] font-medium text-fg/60">Lemayian-dev</div>
         </div>
-        <a href="https://www.linkedin.com/in/abhijith-p-subash-the-engineer/" target="_blank" rel="noopener noreferrer"
+        <a href="https://github.com/Lemayian-dev/clipora" target="_blank" rel="noopener noreferrer"
           class="flex items-center justify-between p-3 bg-overlay/[0.03] hover:bg-overlay/[0.05] rounded-xl border border-overlay/[0.05] transition-colors group">
           <div class="flex items-center gap-2.5">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="text-[#0A66C2] shrink-0"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-            <div><div class="text-[12px] font-medium text-fg/55">LinkedIn</div><div class="text-[10px] text-fg/25">@abhijith-p-subash-the-engineer</div></div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="text-fg/60 shrink-0"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            <div><div class="text-[12px] font-medium text-fg/55">GitHub</div><div class="text-[10px] text-fg/25">@Lemayian-dev/clipora</div></div>
           </div>
           <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-fg/20 group-hover:text-fg/40 transition-colors"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </a>
@@ -1654,7 +1654,7 @@
           <div class="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#FF8A3D]/40 mb-1.5">Privacy First</div>
           <p class="text-[11px] text-fg/35">All data stored locally. No cloud, no tracking.</p>
         </div>
-        <p class="text-center text-[10px] text-fg/15">© 2025–2026 Abhijith P Subash · Free and open source under the MIT License</p>
+        <p class="text-center text-[10px] text-fg/15">© 2026 Lemayian-dev · Originally created by Abhijith P Subash · Free and open source under the MIT License</p>
       </div>
       <div class="px-5 py-3 border-t border-overlay/[0.05] flex justify-end">
         <button onclick={() => (showAboutModal = false)} class="btn-primary">Close</button>

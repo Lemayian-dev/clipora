@@ -1,6 +1,6 @@
 # Development
 
-How to set up Ortu locally and work on it.
+How to set up Clipora locally and work on it.
 
 ## Prerequisites
 
@@ -17,8 +17,8 @@ How to set up Ortu locally and work on it.
 ## Getting started
 
 ```bash
-git clone https://github.com/abhijith-p-subash/ortu.git
-cd ortu
+git clone https://github.com/Lemayian-dev/clipora.git
+cd clipora
 npm install
 npm run tauri dev      # launches the app with hot-reload frontend
 ```
@@ -41,7 +41,7 @@ runs are fast.
 ## Project structure
 
 ```
-ortu/
+clipora/
 ├── src/                      # SvelteKit frontend
 │   ├── routes/               # Windows: main (/), popup, settings
 │   ├── lib/                  # Shared TS modules & components
@@ -90,8 +90,8 @@ Then see [../CONTRIBUTING.md](../CONTRIBUTING.md) for the PR workflow.
 ## Debugging
 
 - **Startup/panic traces:** the app writes diagnostics to a temp log directory
-  (`<temp>/ortu/startup.log` and `panic.log`) — handy for launch issues.
+  (`<temp>/clipora/startup.log` and `panic.log`) — handy for launch issues.
 - **Frontend devtools:** available in dev builds via the WebView's inspector.
-- **Database:** open `ortu.db` (see paths in
+- **Database:** open `clipora.db` (see paths in
   [CONFIGURATION.md](CONFIGURATION.md#storage-locations)) with any SQLite browser.
   Prefer read-only while the app is running.

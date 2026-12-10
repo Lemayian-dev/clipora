@@ -1,6 +1,6 @@
-# Contributing to Ortu
+# Contributing to Clipora
 
-Thanks for your interest in improving Ortu! 🎉 This guide covers how to propose
+Thanks for your interest in improving Clipora! 🎉 This guide covers how to propose
 changes, set up your environment, and get a PR merged.
 
 By participating, you agree to abide by our
@@ -22,8 +22,8 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for prerequisites and the full
 project layout. The short version:
 
 ```bash
-git clone https://github.com/abhijith-p-subash/ortu.git
-cd ortu
+git clone https://github.com/Lemayian-dev/clipora.git
+cd clipora
 npm install
 npm run tauri dev
 ```
@@ -85,7 +85,7 @@ docs: clarify retention modes
 
 ## Versioning & changelog
 
-- Ortu follows [Semantic Versioning](https://semver.org).
+- Clipora follows [Semantic Versioning](https://semver.org).
 - Maintainers bump versions with `npm run version-up <x.y.z>`.
 - Note user-facing changes in [CHANGELOG.md](CHANGELOG.md) (Unreleased section).
 

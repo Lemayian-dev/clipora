@@ -1,6 +1,6 @@
 # Architecture
 
-Ortu is a [Tauri v2](https://tauri.app) desktop app: a Rust backend (the
+Clipora is a [Tauri v2](https://tauri.app) desktop app: a Rust backend (the
 "core") paired with a SvelteKit web frontend rendered in the OS WebView. They
 communicate over Tauri's IPC bridge.
 
@@ -56,7 +56,7 @@ state through IPC commands and events.
 | `clipboard.rs` | Background capture listener + the rule-based auto-grouping classifier |
 | `db.rs` | SQLite schema, migrations, queries, FTS5 setup, retention, blob store |
 | `crypto.rs` | Field-level AES‑256‑GCM encryption for sensitive items |
-| `main.rs` | Thin binary entry that calls `ortu_lib::run()` |
+| `main.rs` | Thin binary entry that calls `clipora_lib::run()` |
 
 ### Data flow: capturing a clip
 

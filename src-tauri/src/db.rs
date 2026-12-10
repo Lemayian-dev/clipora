@@ -91,7 +91,7 @@ fn build_fts_query(input: &str) -> Option<String> {
 impl ClipboardDB {
     pub fn new(app_handle: &AppHandle) -> Result<Self> {
         let conn = {
-            let preferred_path = app_handle.path().app_data_dir().ok().map(|dir| dir.join("ortu.db"));
+            let preferred_path = app_handle.path().app_data_dir().ok().map(|dir| dir.join("clipora.db"));
 
             if let Some(path) = preferred_path {
                 if let Some(parent) = path.parent() {
@@ -328,7 +328,7 @@ impl ClipboardDB {
     }
 
     fn open_fallback_connection() -> Result<Connection> {
-        let temp_db = std::env::temp_dir().join("ortu").join("ortu.db");
+        let temp_db = std::env::temp_dir().join("clipora").join("clipora.db");
         if let Some(parent) = temp_db.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -494,7 +494,7 @@ impl ClipboardDB {
         out.push('\u{FEFF}'); // UTF-8 BOM so text editors detect encoding correctly
 
         out.push_str(&format!("{divider}\n"));
-        out.push_str(&format!("  ORTU GROUP EXPORT  —  {name}\n"));
+        out.push_str(&format!("  CLIPORA GROUP EXPORT  —  {name}\n"));
         out.push_str(&format!("  Exported : {exported_at}\n"));
         out.push_str(&format!("  Items    : {total}\n"));
         out.push_str(&format!("{divider}\n"));
@@ -549,7 +549,7 @@ impl ClipboardDB {
         out.push('\u{FEFF}'); // UTF-8 BOM so text editors detect encoding correctly
 
         out.push_str(&format!("{divider}\n"));
-        out.push_str("  ORTU CLIPBOARD EXPORT\n");
+        out.push_str("  CLIPORA CLIPBOARD EXPORT\n");
         out.push_str(&format!("  Exported : {exported_at}\n"));
         out.push_str(&format!("  Total    : {total} item(s)\n"));
         out.push_str(&format!("{divider}\n"));

@@ -1,5 +1,9 @@
 # The Story Behind Ortu
 
+> *Preserved as written by the original creator. This project continues under
+> the name **Clipora** with new maintainership — see the
+> [README](../README.md#credits) for current credits.*
+
 I'm **Abhijith** ([abhijithpsubash.com](https://abhijithpsubash.com)) — a software
 engineer, and the maker of Ortu.
 

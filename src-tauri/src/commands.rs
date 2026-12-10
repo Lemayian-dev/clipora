@@ -356,7 +356,7 @@ fn ensure_macos_accessibility_permission() -> Result<(), String> {
     let _ = open_macos_accessibility_settings();
 
     Err(
-        "Ortu needs macOS Accessibility permission to paste into other apps. Enable Ortu in System Settings -> Privacy & Security -> Accessibility, then try again.".to_string(),
+        "Clipora needs macOS Accessibility permission to paste into other apps. Enable Clipora in System Settings -> Privacy & Security -> Accessibility, then try again.".to_string(),
     )
 }
 

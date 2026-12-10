@@ -50,7 +50,7 @@ pub fn get_or_create_key(app: &AppHandle) -> Result<[u8; 32], String> {
     Ok(key)
 }
 
-/// True if `value` is an Ortu-encrypted payload.
+/// True if `value` is a Clipora-encrypted payload.
 pub fn is_encrypted(value: &str) -> bool {
     value.starts_with(PREFIX)
 }

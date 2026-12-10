@@ -1,25 +1,25 @@
 # macOS Direct Paste Investigation
 
-This document records the investigation, root causes, fixes, and operational guidance for Ortu's macOS "direct paste from popup" behavior.
+This document records the investigation, root causes, fixes, and operational guidance for Clipora's macOS "direct paste from popup" behavior.
 
 ## Goal
 
 Match Raycast-style behavior on macOS:
 
 1. User is working in another app, for example VS Code.
-2. User opens the Ortu popup.
+2. User opens the Clipora popup.
 3. User selects a clipboard item.
-4. Ortu closes the popup, switches back to the previously active app, and pastes immediately.
+4. Clipora closes the popup, switches back to the previously active app, and pastes immediately.
 
 ## Expected Behavior
 
 When the popup is opened from a foreground app:
 
-1. Ortu must remember the exact app that was frontmost.
-2. On selection, Ortu must restore the selected clipboard item.
-3. Ortu must reactivate the original target app.
-4. Ortu must send `Cmd+V`.
-5. Ortu must stay alive in the background after paste.
+1. Clipora must remember the exact app that was frontmost.
+2. On selection, Clipora must restore the selected clipboard item.
+3. Clipora must reactivate the original target app.
+4. Clipora must send `Cmd+V`.
+5. Clipora must stay alive in the background after paste.
 
 ## Initial Symptoms
 
@@ -34,9 +34,9 @@ The feature behaved differently depending on how the app was run:
 The app is currently distributed on macOS without Apple notarization and without a paid Apple Developer account. The install flow used for testing was:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Ortu.app"
-codesign --force --deep --sign - "/Applications/Ortu.app"
-open "/Applications/Ortu.app"
+xattr -dr com.apple.quarantine "/Applications/Clipora.app"
+codesign --force --deep --sign - "/Applications/Clipora.app"
+open "/Applications/Clipora.app"
 ```
 
 After that, Accessibility permission was enabled manually in:
@@ -48,7 +48,7 @@ This context matters because macOS treats:
 - dev builds
 - ad-hoc signed builds
 - quarantine-removed builds
-- installed `/Applications/Ortu.app`
+- installed `/Applications/Clipora.app`
 
 as different trust and permission scenarios.
 
@@ -88,7 +88,7 @@ The decisive step was checking:
 
 Latest crash report:
 
-- `Ortu-2026-03-13-212806.ips`
+- `Clipora-2026-03-13-212806.ips`
 
 ## Confirmed Crash Root Cause
 
@@ -145,7 +145,7 @@ This created an unnecessary race during focus handoff.
 
 ### 1. Deterministic popup target restore
 
-Before showing the popup, Ortu now stores the exact frontmost app bundle id on macOS.
+Before showing the popup, Clipora now stores the exact frontmost app bundle id on macOS.
 
 This allows paste to return to the correct target app instead of relying on a generic app switch.
 
@@ -169,7 +169,7 @@ Relevant file:
 
 ### 3. Accessibility permission check and UX
 
-Added macOS-specific checks so Ortu can detect whether Accessibility permission is granted.
+Added macOS-specific checks so Clipora can detect whether Accessibility permission is granted.
 
 Added commands:
 
@@ -241,7 +241,7 @@ Relevant file:
 The current intended flow is:
 
 1. User opens popup while working in another app.
-2. Ortu records the frontmost app bundle id.
+2. Clipora records the frontmost app bundle id.
 3. User selects an item from popup.
 4. Backend hides popup.
 5. Backend restores clipboard payload.
@@ -275,14 +275,14 @@ without the underlying feature logic being completely broken.
 For current distribution, users may still need:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Ortu.app"
-codesign --force --deep --sign - "/Applications/Ortu.app"
-open "/Applications/Ortu.app"
+xattr -dr com.apple.quarantine "/Applications/Clipora.app"
+codesign --force --deep --sign - "/Applications/Clipora.app"
+open "/Applications/Clipora.app"
 ```
 
 And then:
 
-- enable `Ortu` in `System Settings -> Privacy & Security -> Accessibility`
+- enable `Clipora` in `System Settings -> Privacy & Security -> Accessibility`
 
 Without notarization, this remains part of the support burden for public macOS distribution.
 
@@ -337,4 +337,4 @@ The most important expected outcome is:
 
 Recommended short summary for GitHub release:
 
-> Fixed a macOS crash during popup direct paste in installed builds. Ortu now uses a safer macOS key injection path for `Cmd+V`, improves popup-to-target-app handoff, and adds clearer Accessibility guidance for direct paste into other apps.
+> Fixed a macOS crash during popup direct paste in installed builds. Clipora now uses a safer macOS key injection path for `Cmd+V`, improves popup-to-target-app handoff, and adds clearer Accessibility guidance for direct paste into other apps.

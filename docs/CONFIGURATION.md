@@ -57,20 +57,20 @@ strings under `shortcut_open_popup`, `shortcut_copy_stack`, and
 
 ## Storage locations
 
-Ortu stores everything under the OS app-data directory for identifier
-`com.ortu.clipboard`:
+Clipora stores everything under the OS app-data directory for identifier
+`com.clipora.clipboard`:
 
 | OS | Path |
 |----|------|
-| macOS | `~/Library/Application Support/com.ortu.clipboard/` |
-| Windows | `%APPDATA%\com.ortu.clipboard\` |
-| Linux | `~/.local/share/com.ortu.clipboard/` (XDG data dir) |
+| macOS | `~/Library/Application Support/com.clipora.clipboard/` |
+| Windows | `%APPDATA%\com.clipora.clipboard\` |
+| Linux | `~/.local/share/com.clipora.clipboard/` (XDG data dir) |
 
 Inside that directory:
 
 | File | Purpose |
 |------|---------|
-| `ortu.db` (`-wal`, `-shm`) | SQLite database (history, groups, settings, blobs, FTS) |
+| `clipora.db` (`-wal`, `-shm`) | SQLite database (history, groups, settings, blobs, FTS) |
 | `.sensitive_key` | 256-bit key for sensitive-item encryption (file mode `0600`) |
 
 > ⚠️ Deleting `.sensitive_key` makes previously encrypted (masked) items
@@ -92,5 +92,5 @@ sensitive if your history contains secrets.
 - **Autostart on login** is enabled by the app on first run.
 - **Update notices** check GitHub Releases via the Tauri updater plugin and show
   a banner when a newer version exists; the download and install happen in your
-  browser and the platform installer, not inside Ortu. The update endpoint and
+  browser and the platform installer, not inside Clipora. The update endpoint and
   public key live in `tauri.conf.json`.

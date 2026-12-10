@@ -426,7 +426,7 @@ fn install_panic_hook() {
         let backtrace = std::backtrace::Backtrace::force_capture();
         message.push_str(&format!("backtrace:\n{:?}\n", backtrace));
 
-        let dir = std::env::temp_dir().join("ortu");
+        let dir = std::env::temp_dir().join("clipora");
         let path = dir.join("panic.log");
         let _ = fs::create_dir_all(&dir);
         if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(&path) {
@@ -442,7 +442,7 @@ fn configure_windows_webview2() {
     // Use a per-process profile dir to avoid lock/contention crashes on rapid relaunches.
     let pid = std::process::id();
     let data_dir = std::env::temp_dir()
-        .join("ortu")
+        .join("clipora")
         .join("webview2-data")
         .join(format!("pid-{}", pid));
     let _ = fs::create_dir_all(&data_dir);
@@ -473,7 +473,7 @@ fn configure_linux_webkit() {
 fn configure_linux_webkit() {}
 
 pub(crate) fn startup_trace(message: &str) {
-    let dir = std::env::temp_dir().join("ortu");
+    let dir = std::env::temp_dir().join("clipora");
     let path = dir.join("startup.log");
     let _ = fs::create_dir_all(&dir);
     if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
@@ -631,7 +631,7 @@ fn ensure_popup_window(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
     }
 
     let mut builder = WebviewWindowBuilder::new(app, "popup", WebviewUrl::App("/popup".into()))
-        .title("Ortu Quick Access")
+        .title("Clipora Quick Access")
         .inner_size(550.0, 450.0)
         .resizable(false)
         .decorations(false)

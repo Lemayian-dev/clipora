@@ -1,7 +1,7 @@
 # Roadmap
 
-A living, non-binding list of where Ortu is headed. Have an idea? Open a
-[discussion or issue](https://github.com/abhijith-p-subash/ortu/issues).
+A living, non-binding list of where Clipora is headed. Have an idea? Open a
+[discussion or issue](https://github.com/Lemayian-dev/clipora/issues).
 
 ## Shipped (v2.0)
 

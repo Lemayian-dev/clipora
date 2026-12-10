@@ -1,4 +1,4 @@
-# Windows Crash Postmortem (Ortu)
+# Windows Crash Postmortem (Clipora)
 
 ## Context
 
@@ -6,7 +6,7 @@
 - macOS `.dmg` builds continued to work.
 - Primary failure pattern in Event Viewer:
   - `Exception code: 0xc0000409`
-  - Faulting module: `Ortu.exe`
+  - Faulting module: `Clipora.exe`
 - Repro pattern varied by build stage:
   - Sometimes failed before app `setup` ran.
   - Sometimes reached setup, then failed in native callback path.
@@ -112,7 +112,7 @@
   - version bumps
 - `package.json`
   - version bumps
-- `%TEMP%\\ortu\\startup.log` and `%TEMP%\\ortu\\panic.log`
+- `%TEMP%\\clipora\\startup.log` and `%TEMP%\\clipora\\panic.log`
   - runtime diagnostics used for root-cause isolation
 
 ---

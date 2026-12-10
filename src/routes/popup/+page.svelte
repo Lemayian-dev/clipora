@@ -382,7 +382,7 @@
     <div class="flex items-center gap-2 px-3.5 py-1.5 bg-[#AEB291]/[0.08] border-b border-[#AEB291]/[0.15] shrink-0">
       <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-[#AEB291] shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span class="text-[11px] text-fg/65 flex-1 min-w-0 truncate">
-        Ortu <span class="font-semibold text-[#AEB291]">v{updateVersion}</span> is available
+        Clipora <span class="font-semibold text-[#AEB291]">v{updateVersion}</span> is available
       </span>
       <button onclick={openUpdateDownload} class="text-[10px] font-semibold text-[#AEB291] hover:text-fg transition-colors shrink-0">Download</button>
       <button onclick={dismissUpdateNotice} aria-label="Dismiss update notice" class="text-fg/25 hover:text-fg/60 transition-colors shrink-0">

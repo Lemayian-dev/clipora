@@ -1,11 +1,18 @@
 # Changelog
 
-All notable changes to Ortu are documented here.
+All notable changes to Clipora (formerly Ortu) are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+- **Renamed to Clipora** — this project continues development of Ortu
+  (originally by Abhijith P Subash) under new maintainership, with a new name,
+  app icon, and bundle identifier. See [docs/FOUNDER_STORY.md](docs/FOUNDER_STORY.md)
+  for the project's origin, and [README.md](README.md#credits) for credits.
+  Entries below this point describe the project under its original name.
 
 ### Added
 - **Copies marked confidential are skipped (macOS)** — password managers such

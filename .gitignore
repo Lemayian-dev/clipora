@@ -11,3 +11,7 @@ vite.config.ts.timestamp-*
 
 # Claude Code local settings (machine-specific)
 .claude/
+
+# Tauri updater signing keys — never commit private keys
+*.key
+*.key.pub

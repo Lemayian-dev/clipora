@@ -1,6 +1,6 @@
 # Features
 
-A complete tour of what Ortu can do.
+A complete tour of what Clipora can do.
 
 ## Capture
 

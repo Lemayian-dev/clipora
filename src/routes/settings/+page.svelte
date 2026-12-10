@@ -156,7 +156,7 @@
       <section class="space-y-3">
         <div class="text-[9px] font-semibold uppercase tracking-[0.1em] text-fg/30">Appearance</div>
         <div class="flex items-start justify-between gap-4 p-3.5 bg-surface rounded-xl border border-overlay/[0.08]">
-          <p class="text-[12px] text-fg/50 leading-relaxed pt-1.5 max-w-[220px]">Choose how Ortu looks. <span class="text-fg/75 font-medium">System</span> follows your OS appearance.</p>
+          <p class="text-[12px] text-fg/50 leading-relaxed pt-1.5 max-w-[220px]">Choose how Clipora looks. <span class="text-fg/75 font-medium">System</span> follows your OS appearance.</p>
           <div role="radiogroup" aria-label="Theme" class="flex shrink-0 rounded-xl bg-overlay/[0.06] border border-overlay/[0.1] p-0.5">
             {#each THEME_OPTIONS as opt}
               <button

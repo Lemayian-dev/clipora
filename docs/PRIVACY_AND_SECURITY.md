@@ -1,13 +1,13 @@
 # Privacy & Security
 
-Ortu is **local-first**. Your clipboard history never leaves your device unless
+Clipora is **local-first**. Your clipboard history never leaves your device unless
 you explicitly export it.
 
 ## Data handling
 
 - **Storage:** everything is kept in a local SQLite database in the OS app-data
   directory (see [CONFIGURATION.md](CONFIGURATION.md#storage-locations)).
-- **No cloud, no account, no telemetry.** Ortu does not phone home. The only
+- **No cloud, no account, no telemetry.** Clipora does not phone home. The only
   network calls are checking GitHub Releases for updates.
 - **Network allow-list:** the app's Content-Security-Policy restricts outbound
   connections to what's needed (local IPC and the GitHub update endpoints).
@@ -31,7 +31,7 @@ you explicitly export it.
 
 ### Threat model (what this does and doesn't protect)
 
-- ✅ Protects masked secrets from casual at-rest inspection of `ortu.db`
+- ✅ Protects masked secrets from casual at-rest inspection of `clipora.db`
   (the ciphertext isn't readable without the key).
 - ⚠️ The key lives on the same machine as the data. A process running as your
   user can read both. This is not protection against a compromised account or
@@ -63,9 +63,9 @@ you explicitly export it.
 
 ## Permissions
 
-- **macOS Accessibility** — required for Ortu to *paste into* other apps
+- **macOS Accessibility** — required for Clipora to *paste into* other apps
   (it synthesizes the paste keystroke). Grant it under
-  System Settings → Privacy & Security → Accessibility. Ortu prompts and links
+  System Settings → Privacy & Security → Accessibility. Clipora prompts and links
   you there when needed.
 
 ## Distribution & signing
@@ -73,7 +73,7 @@ you explicitly export it.
 - Release artifacts are built in CI and **published with minisign signatures**
   you can verify against the public key embedded in `tauri.conf.json`, so a
   tampered download is detectable. The update check reads the same signed
-  manifest; Ortu never installs anything on its own.
+  manifest; Clipora never installs anything on its own.
 - macOS builds without Apple notarization will trigger Gatekeeper warnings; see
   the README for the quarantine workaround and
   [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md#macos-signing--notarization-optional-but-recommended).

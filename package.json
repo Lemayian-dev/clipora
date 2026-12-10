@@ -1,15 +1,15 @@
 {
-  "name": "ortu",
+  "name": "clipora",
   "version": "2.1.0",
-  "description": "Ortu — a fast, local-first, privacy-focused clipboard manager built with Tauri, Rust, and SvelteKit.",
-  "author": "Abhijith P Subash",
-  "homepage": "https://ortu.abhijithpsubash.com",
+  "description": "Clipora — a fast, local-first, privacy-focused clipboard manager built with Tauri, Rust, and SvelteKit. Everything you copy, beautifully organized.",
+  "author": "Lemayian-dev",
+  "homepage": "https://github.com/Lemayian-dev/clipora",
   "repository": {
     "type": "git",
-    "url": "https://github.com/abhijith-p-subash/ortu.git"
+    "url": "https://github.com/Lemayian-dev/clipora.git"
   },
   "bugs": {
-    "url": "https://github.com/abhijith-p-subash/ortu/issues"
+    "url": "https://github.com/Lemayian-dev/clipora/issues"
   },
   "keywords": [
     "clipboard",

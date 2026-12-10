@@ -1,4 +1,4 @@
-<!-- Thanks for contributing to Ortu! Please fill out the sections below. -->
+<!-- Thanks for contributing to Clipora! Please fill out the sections below. -->
 
 ## Summary
 

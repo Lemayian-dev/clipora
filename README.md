@@ -1,50 +1,50 @@
 <div align="center">
 
-<img src="static/logo.png" alt="Ortu" width="96" height="96" />
+<img src="static/logo.png" alt="Clipora" width="96" height="96" />
 
-# Ortu
+# Clipora
 
-**A fast, local-first, privacy-focused clipboard manager.**
+**Everything you copy, beautifully organized.**
 
-Built with [Tauri](https://tauri.app) (Rust) + [SvelteKit](https://kit.svelte.dev) + SQLite.
+A fast, local-first, privacy-focused clipboard manager, built with
+[Tauri](https://tauri.app) (Rust) + [SvelteKit](https://kit.svelte.dev) + SQLite.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-blue.svg)](#supported-platforms)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%20v2-24C8DB.svg)](https://tauri.app)
-[![Release](https://img.shields.io/github/v/release/abhijith-p-subash/ortu?sort=semver)](https://github.com/abhijith-p-subash/ortu/releases)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00.svg?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/abhijithpsubash)
+[![Release](https://img.shields.io/github/v/release/Lemayian-dev/clipora?sort=semver)](https://github.com/Lemayian-dev/clipora/releases)
 
-[Website](https://ortu.abhijithpsubash.com/) · [Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
+[Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-## What is Ortu?
+## What is Clipora?
 
-Ortu remembers what you copy so you can paste it again later — instantly, from the keyboard, and **without sending anything to the cloud**. Everything lives in a local SQLite database on your machine.
+Clipora remembers what you copy so you can paste it again later — instantly, from the keyboard, and **without sending anything to the cloud**. Everything lives in a local SQLite database on your machine.
 
-It captures **text, images, and files**, auto-organizes clips into groups, masks detected secrets, and ships a power-user **paste stack** for pasting several items in sequence across apps.
+It captures text, images, and files, sorts clips into groups automatically, masks anything that looks like a secret, and ships a **paste stack** for pasting several items in sequence across apps — built for people who copy and paste for a living.
 
 > Local-first by design: no account, no telemetry, no cloud sync. Your clipboard stays on your device.
 
 ## Features
 
-- 📋 **Multi-format capture** — text, images, and file selections.
-- ⏸️ **Pause capture** — toggle clipboard monitoring on/off from the header; the choice persists across restarts.
-- 🧠 **Smart auto-grouping** — a rule-based classifier sorts clips (URLs, code, JSON, shell, secrets, and more) with confidence scores.
-- 🗂️ **Groups & pinning** — organize items into user groups; pin the ones you always need. An item can belong to multiple groups.
-- 🔎 **Fast search** — SQLite **FTS5** full-text index with a fuzzy re-ranker, plus `group:<name>` and type filters.
-- 🥞 **Paste stack** — queue multiple clips and paste them one-by-one, in order, into any app.
-- 🔐 **Sensitive-data protection** — detected secrets/keys/tokens can be masked and **encrypted at rest** (AES‑256‑GCM), revealed only on demand.
-- ✂️ **Snippets & transforms** — reusable snippets with variables, and "Copy as" transforms (JSON pretty/minify, Base64, URL encode, case, slugify…).
-- ⚡ **Quick-access popup** — summon a lightweight picker over any app with a global hotkey.
-- ⌨️ **Customizable global shortcuts** — rebind the global hotkeys in Settings, with one-click restore-to-defaults.
-- 🎨 **Themes** — light, dark, or follow system.
-- 🧹 **Flexible history retention** — clear on reboot (default), keep forever, or age/count limits. Pinned & grouped items are always kept.
-- 💾 **Backup & restore** — JSON backup/restore and plain-text export.
-- 🔄 **Update notices** — Ortu tells you when a new release lands, in both the main window and the popup, and links straight to the installer for your platform.
-- 🪶 **Lightweight & native** — no bundled browser; a single small binary per platform.
+**Capture.** Text, images, and file selections are all recorded, with a background listener light enough to stay idle until something actually changes. Pause capture from the header whenever you want a break — the choice persists across restarts.
+
+**Organize itself.** A rule-based classifier sorts clips into groups — URLs, code, JSON, shell commands, secrets, and more — with a confidence score, so you don't have to file anything by hand. You can still make your own groups and pin the items you always come back to.
+
+**Find anything fast.** Full-text search runs on a SQLite FTS5 index with a fuzzy re-ranker, and `group:<name>` plus type filters narrow it further. Keyboard-first throughout: arrow keys to move, Enter to copy, number keys for instant copy by position.
+
+**Paste stack.** Queue up several clips and paste them out one-by-one, in order, into any app — handy for filling out a form or stitching together a command from a few saved pieces.
+
+**Sensitive data stays sensitive.** Detected secrets, keys, and tokens are masked and encrypted at rest with AES-256-GCM, decrypted only when you choose to reveal or paste them.
+
+**Snippets & transforms.** Save reusable snippets with variables (`{{date}}`, `{{clipboard}}`, …), and reach for "Copy as" to pretty/minify JSON, Base64 encode, URL encode, change case, or slugify on the way to the clipboard.
+
+**Quick-access popup.** A global hotkey summons a lightweight picker over whatever app you're in, so you never have to switch windows to paste something from history.
+
+**Everything else you'd expect.** Rebindable global shortcuts, light/dark/system themes, flexible history retention (clear on reboot, keep forever, or age/count limits — pinned and grouped items are always kept), JSON backup/restore, and update notices that link straight to the right installer.
 
 See the full breakdown in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
@@ -76,7 +76,7 @@ See the full breakdown in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 ## Install
 
-Download the latest installer for your OS from the **[Releases page](https://github.com/abhijith-p-subash/ortu/releases/latest)**.
+Download the latest installer for your OS from the **[Releases page](https://github.com/Lemayian-dev/clipora/releases/latest)**.
 
 | Platform | Artifacts |
 |----------|-----------|
@@ -89,9 +89,9 @@ Download the latest installer for your OS from the **[Releases page](https://git
 If macOS reports the app is "damaged", clear the quarantine attribute:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Ortu.app"
-codesign --force --deep --sign - "/Applications/Ortu.app"
-open "/Applications/Ortu.app"
+xattr -dr com.apple.quarantine "/Applications/Clipora.app"
+codesign --force --deep --sign - "/Applications/Clipora.app"
+open "/Applications/Clipora.app"
 ```
 
 This is expected for binaries that aren't notarized with an Apple Developer account. See [docs/PRIVACY_AND_SECURITY.md](docs/PRIVACY_AND_SECURITY.md#distribution--signing).
@@ -99,12 +99,12 @@ This is expected for binaries that aren't notarized with an Apple Developer acco
 ### Windows SmartScreen note
 
 If Windows shows **"Windows protected your PC"**, click **More info** →
-**Run anyway**. Ortu is open source, so you can review every line before
-installing, and each release is published with a minisign signature you can
-verify yourself.
+**Run anyway**. Clipora is open source, so you can review every line before
+installing.
 
-Who is allowed to sign Ortu releases, and how to check a download yourself, is
-documented in the **[Code Signing Policy](docs/CODE_SIGNING_POLICY.md)**.
+> Released builds are not yet code-signed on Windows for this fork — see
+> **[Code Signing Policy](docs/CODE_SIGNING_POLICY.md)** for what that document
+> covers and what's still pending.
 
 ## Keyboard shortcuts (defaults)
 
@@ -134,8 +134,8 @@ Global shortcuts are **rebindable** in Settings. Full reference: **[docs/SHORTCU
 ### Run in development
 
 ```bash
-git clone https://github.com/abhijith-p-subash/ortu.git
-cd ortu
+git clone https://github.com/Lemayian-dev/clipora.git
+cd clipora
 npm install
 npm run tauri dev
 ```
@@ -153,7 +153,7 @@ More detail in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** and **[docs/BUILD_
 | Guide | Description |
 |-------|-------------|
 | [Overview](docs/README.md) | Documentation index |
-| [Features](docs/FEATURES.md) | Everything Ortu can do |
+| [Features](docs/FEATURES.md) | Everything Clipora can do |
 | [Architecture](docs/ARCHITECTURE.md) | How the app is built |
 | [Configuration](docs/CONFIGURATION.md) | Settings, retention, storage |
 | [Shortcuts](docs/SHORTCUTS.md) | All keyboard shortcuts |
@@ -175,10 +175,10 @@ More detail in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** and **[docs/BUILD_
 Update the version across `package.json`, `tauri.conf.json`, and `Cargo.toml`:
 
 ```bash
-npm run version-up <new_version>   # e.g. npm run version-up 2.0.1
+npm run version-up <new_version>   # e.g. npm run version-up 2.1.1
 ```
 
-Ortu follows [Semantic Versioning](https://semver.org). Notable changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+Clipora follows [Semantic Versioning](https://semver.org). Notable changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
@@ -186,18 +186,15 @@ Contributions are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** an
 
 ## Links
 
-- 🌐 Website: <https://ortu.abhijithpsubash.com/>
-- 📦 Releases: <https://github.com/abhijith-p-subash/ortu/releases>
-- 🐙 Source: <https://github.com/abhijith-p-subash/ortu>
+- Releases: <https://github.com/Lemayian-dev/clipora/releases>
+- Source: <https://github.com/Lemayian-dev/clipora>
 
-## Support
+## Credits
 
-Ortu is free and open source. If it saves you time, you can support development:
-
-<a href="https://buymeacoffee.com/abhijithpsubash" target="_blank">
-  <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-abhijithpsubash-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" />
-</a>
+Clipora is a rebrand and continuation of **Ortu**, originally created by
+[Abhijith P Subash](https://abhijithpsubash.com). The project's origin story is
+preserved in [docs/FOUNDER_STORY.md](docs/FOUNDER_STORY.md).
 
 ## License
 
-[MIT](LICENSE) © 2025–2026 Abhijith P Subash
+[MIT](LICENSE) © 2025–2026 Abhijith P Subash, © 2026 Lemayian-dev

@@ -1,38 +1,48 @@
 # Code Signing Policy
 
-This document describes who can produce signed Ortu binaries, how they are
-built, and how you can verify that a copy of Ortu came from this project.
+This document describes who can produce signed Clipora binaries, how they are
+built, and how you can verify that a copy of Clipora came from this project.
 
 It is published to satisfy the requirements of the
 [SignPath Foundation](https://signpath.org/) free code signing program for open
 source projects, and is mirrored at
-<https://ortu.abhijithpsubash.com/code-signing-policy>.
+<https://github.com/Lemayian-dev/clipora/blob/main/docs/CODE_SIGNING_POLICY.md>.
 
 **Last updated:** 2026-07-24
+
+> **Note on this fork:** this document describes the signing process the
+> original Ortu project had registered with SignPath Foundation. Clipora is a
+> rebrand of that project under new maintainership, and SignPath enrollment,
+> CI signing secrets, and the minisign update key are specific to a project's
+> registered identity — they do not carry over automatically. Until this
+> project independently enrolls with SignPath and replaces the placeholder
+> minisign key in `src-tauri/tauri.conf.json`, released builds are **unsigned**
+> on Windows; see the Gatekeeper/SmartScreen notes in the
+> [README](../README.md).
 
 ## Project
 
 | | |
 |---|---|
-| Project | Ortu — local-first clipboard manager |
-| Source | <https://github.com/abhijith-p-subash/ortu> |
+| Project | Clipora — local-first clipboard manager |
+| Source | <https://github.com/Lemayian-dev/clipora> |
 | License | [MIT](../LICENSE) (OSI-approved, no dual licensing) |
-| Homepage | <https://ortu.abhijithpsubash.com/> |
-| Privacy policy | [Privacy & Security](PRIVACY_AND_SECURITY.md) · <https://ortu.abhijithpsubash.com/privacy-policy> |
+| Homepage | <https://github.com/Lemayian-dev/clipora> |
+| Privacy policy | [Privacy & Security](PRIVACY_AND_SECURITY.md) · <https://github.com/Lemayian-dev/clipora/blob/main/docs/PRIVACY_AND_SECURITY.md> |
 
-Ortu contains no proprietary or closed-source components beyond the operating
+Clipora contains no proprietary or closed-source components beyond the operating
 system libraries and the platform WebView runtime that every Tauri application
 links against.
 
 ## Team and roles
 
-Ortu is currently maintained by a single person. Roles are listed separately
+Clipora is currently maintained by a single person. Roles are listed separately
 because they carry different responsibilities, even where one person holds more
 than one.
 
 | Name | GitHub | Roles |
 |------|--------|-------|
-| Abhijith P Subash | [@abhijith-p-subash](https://github.com/abhijith-p-subash) | Author, Reviewer, Approver, Release manager |
+| Lemayian-dev | [@Lemayian-dev](https://github.com/Lemayian-dev) | Author, Reviewer, Approver, Release manager |
 
 - **Authors** write code and open pull requests.
 - **Reviewers** review every change before it reaches `main`.
@@ -104,8 +114,8 @@ of **[SignPath.io](https://signpath.io/)**.
 - Signing requests can only be submitted by the release workflow in this
   repository, under a signing policy that restricts which artifacts may be
   signed.
-- Signed artifacts: `Ortu_<version>_x64-setup.exe` (NSIS) and
-  `Ortu_<version>_x64_en-US.msi`.
+- Signed artifacts: `Clipora_<version>_x64-setup.exe` (NSIS) and
+  `Clipora_<version>_x64_en-US.msi`.
 
 ### macOS and Linux
 
@@ -118,7 +128,7 @@ Gatekeeper warning are in the [README](../README.md#macos-gatekeeper-note-unsign
 Separately from Authenticode, every release artifact carries a `.sig` file — a
 [minisign](https://jedisct1.github.io/minisign/) signature made against the
 public key embedded in
-[`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json). Ortu's update check
+[`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json). Clipora's update check
 verifies the release manifest against that key, and you can verify any download
 yourself with the same key, on every platform.
 
@@ -131,38 +141,38 @@ machine.
 On Windows, check the signature before installing:
 
 ```powershell
-signtool verify /pa /v Ortu_2.0.2_x64-setup.exe
+signtool verify /pa /v Clipora_2.1.0_x64-setup.exe
 ```
 
 Or right-click the installer → **Properties** → **Digital Signatures**.
 
 You can also compare the file against the checksums published with each
-[GitHub Release](https://github.com/abhijith-p-subash/ortu/releases).
+[GitHub Release](https://github.com/Lemayian-dev/clipora/releases).
 
-If you find a binary claiming to be Ortu that is signed by anyone else, or an
-Ortu installer distributed outside GitHub Releases, please
+If you find a binary claiming to be Clipora that is signed by anyone else, or an
+Clipora installer distributed outside GitHub Releases, please
 [report it](../SECURITY.md) — do not run it.
 
 ## User protections
 
-- **Privacy** — Ortu is local-first. Clipboard history stays on your device;
+- **Privacy** — Clipora is local-first. Clipboard history stays on your device;
   there is no account, no cloud sync, and no telemetry. The only outbound
   network requests are update checks against GitHub. Full detail in
   [Privacy & Security](PRIVACY_AND_SECURITY.md).
-- **System configuration** — Ortu registers global keyboard shortcuts and, if
+- **System configuration** — Clipora registers global keyboard shortcuts and, if
   you enable it, a launch-at-login entry. Both are opt-in from Settings and
   are listed in [Configuration](CONFIGURATION.md).
-- **Uninstallation** — Ortu can be removed through the standard uninstaller for
-  your platform (Windows: Apps & features; macOS: delete `Ortu.app`; Linux:
+- **Uninstallation** — Clipora can be removed through the standard uninstaller for
+  your platform (Windows: Apps & features; macOS: delete `Clipora.app`; Linux:
   your package manager). Removing the app-data directory documented in
   [Configuration](CONFIGURATION.md#storage-locations) deletes all stored
   history.
-- **No hacking or scanning tools** — Ortu is a productivity utility. It does
+- **No hacking or scanning tools** — Clipora is a productivity utility. It does
   not exploit vulnerabilities and is not a security diagnostic tool.
 
 ## Credits
 
-Free code signing for Ortu is provided by the
+Free code signing for Clipora is provided by the
 **[SignPath Foundation](https://signpath.org/)**, with a certificate and signing
 infrastructure from **[SignPath.io](https://signpath.io/)**. Thank you.
 

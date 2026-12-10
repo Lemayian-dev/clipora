@@ -1,6 +1,6 @@
 export type Theme = "dark" | "light" | "system";
 
-const KEY = "ortu-theme";
+const KEY = "clipora-theme";
 
 export function getStoredTheme(): Theme {
   if (typeof localStorage === "undefined") return "dark";

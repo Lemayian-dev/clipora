@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ortu",
+  "productName": "Clipora",
   "version": "2.1.0",
-  "identifier": "com.ortu.clipboard",
+  "identifier": "com.clipora.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Ortu",
+        "title": "Clipora",
         "label": "main",
         "width": 1000,
         "height": 700,
@@ -32,17 +32,17 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/abhijith-p-subash/ortu/releases/latest/download/latest.json"
+        "https://github.com/Lemayian-dev/clipora/releases/latest/download/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIzRTU4OTRFN0EyQjI2MjMKUldRakppdDZUb25sczdOc2RDRVBDQmszTlBHdXMxT2EwTGhkL3kwdTJDMEhNcUxNT2ljcSt0S1QK"
+      "pubkey": "REPLACE_WITH_YOUR_OWN_MINISIGN_PUBLIC_KEY"
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "createUpdaterArtifacts": true,
-    "publisher": "Abhijith P Subash",
-    "copyright": "Copyright © 2025-2026 Abhijith P Subash",
+    "publisher": "Lemayian-dev",
+    "copyright": "Copyright © 2025-2026 Abhijith P Subash. Copyright © 2026 Lemayian-dev.",
     "license": "MIT",
     "licenseFile": "../LICENSE",
     "icon": [

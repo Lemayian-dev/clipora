@@ -49,9 +49,10 @@ an individual is officially representing the community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainers responsible for enforcement at
-**abhijith.p.subash@gmail.com**. All complaints will be reviewed and
-investigated promptly and fairly.
+reported to the project maintainers responsible for enforcement by opening a
+[private report](https://github.com/Lemayian-dev/clipora/security/advisories/new)
+or contacting the maintainer directly through their GitHub profile. All
+complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
 reporter of any incident.

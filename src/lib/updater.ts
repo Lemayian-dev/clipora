@@ -2,7 +2,7 @@ import { check } from "@tauri-apps/plugin-updater";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform, arch } from "@tauri-apps/plugin-os";
 
-const REPO = "abhijith-p-subash/ortu";
+const REPO = "Lemayian-dev/clipora";
 
 // How long a release check stays fresh. Both windows share this cache, and the
 // popup opens dozens of times a day, so the TTL is what keeps the hotkey path
@@ -10,8 +10,8 @@ const REPO = "abhijith-p-subash/ortu";
 const CHECK_TTL_MS = 6 * 60 * 60 * 1000;
 
 // Shared between the main window and the popup: same origin, same localStorage.
-const CACHE_KEY = "ortu-update-check";
-const DISMISSED_KEY = "ortu-update-dismissed";
+const CACHE_KEY = "clipora-update-check";
+const DISMISSED_KEY = "clipora-update-dismissed";
 
 // Installer file extensions to look for, in preference order, per OS.
 const INSTALLER_EXTENSIONS: Record<string, string[]> = {
@@ -82,7 +82,7 @@ export async function getOsInstallerUrl(): Promise<string> {
 /**
  * Whether a newer, signature-verified release exists.
  *
- * Detection only. Ortu deliberately does not download or install updates
+ * Detection only. Clipora deliberately does not download or install updates
  * in-app: the updater plugin's `downloadAndInstall` step failed consistently on
  * shipped builds, leaving people stuck on a banner that never worked. The one
  * update path is now {@link downloadUpdate}.
@@ -121,7 +121,7 @@ export async function getAvailableUpdate(
 /**
  * Opens the installer for this OS and architecture from the latest release.
  * This is the whole update flow — the download and install happen in the
- * browser and the platform's own installer, not inside Ortu.
+ * browser and the platform's own installer, not inside Clipora.
  */
 export async function downloadUpdate(): Promise<void> {
   await openUrl(await getOsInstallerUrl());

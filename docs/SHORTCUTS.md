@@ -1,6 +1,6 @@
 # Keyboard Shortcuts
 
-Ortu is keyboard-first. Shortcut labels adapt to your OS (⌘/⌥/⇧ on macOS,
+Clipora is keyboard-first. Shortcut labels adapt to your OS (⌘/⌥/⇧ on macOS,
 Ctrl/Alt/Shift elsewhere). The labels and defaults live in one place:
 `src/lib/shortcuts.ts`.
 

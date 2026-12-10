@@ -1,5 +1,5 @@
 name: 💡 Feature request
-description: Suggest an idea or improvement for Ortu
+description: Suggest an idea or improvement for Clipora
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -15,7 +15,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: Describe what you'd like Ortu to do.
+      description: Describe what you'd like Clipora to do.
     validations:
       required: true
   - type: textarea
@@ -32,5 +32,5 @@ body:
       options:
         - label: I searched existing issues/discussions and this isn't a duplicate.
           required: true
-        - label: This keeps Ortu local-first and lightweight (no cloud/telemetry by default).
+        - label: This keeps Clipora local-first and lightweight (no cloud/telemetry by default).
           required: false
