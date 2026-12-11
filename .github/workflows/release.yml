@@ -19,7 +19,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [macos-latest, ubuntu-22.04, windows-latest]
+        # macos-13 (Intel) rather than macos-latest (Apple Silicon): Apple
+        # Silicon hosted runners have had persistent capacity/queue issues,
+        # and the build below cross-compiles a universal binary regardless
+        # of host arch, so this doesn't change what ships.
+        platform: [macos-13, ubuntu-22.04, windows-latest]
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -33,7 +37,7 @@ jobs:
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-13' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
@@ -56,7 +60,7 @@ jobs:
           # explicit target the runner only builds its own arch (arm64), which
           # left Intel users with no .dmg and no `darwin-x86_64` entry in
           # latest.json — so they could neither install nor be told about updates.
-          args: ${{ matrix.platform == 'macos-latest' && '--target universal-apple-darwin' || '' }}
+          args: ${{ matrix.platform == 'macos-13' && '--target universal-apple-darwin' || '' }}
           # `v__VERSION__` matches every historical tag and the CHANGELOG links.
           # Do not tag manually as well: two tags per version means two releases,
           # and `releases/latest` (which the updater reads) resolves to whichever
