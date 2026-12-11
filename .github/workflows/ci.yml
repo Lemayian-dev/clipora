@@ -30,7 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-22.04, macos-latest, windows-latest]
+        # macos-13 (Intel), not macos-latest (Apple Silicon): see release.yml —
+        # Apple Silicon hosted runners have had persistent capacity/queue issues.
+        platform: [ubuntu-22.04, macos-13, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
