@@ -12,6 +12,7 @@
   import { goto } from "$app/navigation";
   import { showToast } from "$lib/toast";
   import Toaster from "$lib/Toaster.svelte";
+  import { getStoredTheme, resolveTheme, setTheme } from "$lib/theme";
   import "../app.css";
 
   // ── Core state ─────────────────────────────────────────
@@ -250,6 +251,7 @@
   });
 
   onMount(async () => {
+    isDarkTheme = resolveTheme(getStoredTheme()) === "dark";
     try {
       currentPlatform = await platform();
       appVersion = await getVersion();
@@ -306,6 +308,31 @@
       try { JSON.parse(c); return "JSON"; } catch { /* not json */ }
     }
     return null;
+  }
+
+  // Content-type label + pill class shown at the end of each clip row.
+  function typeInfo(item: ClipboardItem, urlInfo: unknown, codeLang: string | null): { label: string; cls: string } {
+    if (item.content_type === "image") return { label: "Image", cls: "pill-image" };
+    if (item.content_type === "files") return { label: "Files", cls: "pill-image" };
+    if (item.is_sensitive) return { label: "Secure", cls: "pill-secure" };
+    if (urlInfo) return { label: "Link", cls: "pill-link" };
+    if (codeLang) return { label: "Code", cls: "pill-code" };
+    return { label: "Text", cls: "pill-text" };
+  }
+
+  let isDarkTheme = $state(true);
+  function toggleQuickTheme() {
+    const next = resolveTheme(getStoredTheme()) === "dark" ? "light" : "dark";
+    setTheme(next);
+    isDarkTheme = next === "dark";
+  }
+
+  // Deterministic color per group name, purely for the small sidebar dot.
+  const GROUP_DOT_COLORS = ["#3B82F6", "#DB2777", "#15803D", "#D97706", "#7C3AED"];
+  function groupDotColor(name: string): string {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
+    return GROUP_DOT_COLORS[Math.abs(h) % GROUP_DOT_COLORS.length];
   }
 
   // ── Data loading ───────────────────────────────────────
@@ -779,16 +806,7 @@
     try { await invoke("open_macos_accessibility_settings"); } catch { /* ignore */ }
   }
 
-  function getCategoryIcon(category: string | null): string {
-    if (!category) return '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>';
-    const c = category.toLowerCase();
-    if (c === "url") return '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>';
-    if (c.includes("docker")||c.includes("shell")||c.includes("kubernetes")||c.includes("cloud")||c.includes("terminal")) return '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>';
-    if (c.includes("git")||c.includes("version")) return '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>';
-    if (c.includes("database")||c.includes("sql")) return '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>';
-    if (c.includes("code")||c.includes("runtime")||c.includes("package")||c.includes("ci")) return '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>';
-    return '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>';
-  }
+
 </script>
 
 <!-- ═══════════════════════════════════════════════════════
@@ -875,6 +893,18 @@
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Add
+      </button>
+      <button
+        onclick={toggleQuickTheme}
+        aria-label={isDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
+        title={isDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
+        class="h-[26px] w-[26px] flex items-center justify-center rounded-md text-fg/55 hover:text-fg/90 hover:bg-overlay/[0.09] transition-all"
+      >
+        {#if isDarkTheme}
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        {:else}
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        {/if}
       </button>
       <button
         onclick={() => goto("/settings")}
@@ -970,86 +1000,75 @@
   <div class="flex flex-1 overflow-hidden min-w-0">
 
     <!-- ── Sidebar ──────────────────────────────────── -->
-    <aside class="w-[192px] shrink-0 flex flex-col border-r border-overlay/[0.09] bg-app">
+    <aside class="w-[196px] shrink-0 flex flex-col border-r border-overlay/[0.09] bg-overlay/[0.015]">
 
-      <nav class="py-3 px-2 space-y-px">
-        <!-- All History -->
-        <div class="relative flex items-center">
-          {#if selectedGroup === null}
-            <span class="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-[18px] bg-[#FF8A3D] rounded-r-full pointer-events-none" aria-hidden="true"></span>
-          {/if}
-          <button
-            class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === null ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-            onclick={() => { selectedGroup = null; }}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === null ? 'text-[#FF8A3D]' : 'text-fg/38'}">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-            </svg>
-            <span class="flex-1 min-w-0 truncate">All History</span>
-            {#if sidebarCounts.all > 0}
-              <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.all}</span>
-            {/if}
-          </button>
+      <div class="flex items-center gap-2 px-3.5 pt-4 pb-3">
+        <div class="relative w-[22px] h-[22px] rounded-[7px] bg-[#14161D] shrink-0" aria-hidden="true">
+          <span class="absolute left-[4px] bottom-[4px] w-[9px] h-[6px] rounded-[1.5px] bg-[#AEB291]"></span>
+          <span class="absolute left-[6px] bottom-[5.5px] w-[9px] h-[6px] rounded-[1.5px] bg-[#EDE7DC]"></span>
+          <span class="absolute left-[8px] bottom-[7px] w-[9px] h-[6px] rounded-[1.5px] bg-[#FF8A3D]"></span>
         </div>
+        <span class="text-[13px] font-semibold tracking-tight text-fg/85">Clipora</span>
+      </div>
+
+      <nav class="px-2 space-y-px">
+        <!-- All History -->
+        <button
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === null ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => { selectedGroup = null; }}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === null ? 'text-[#FF8A3D]' : 'text-fg/38'}">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span class="flex-1 min-w-0 truncate text-left">All History</span>
+          {#if sidebarCounts.all > 0}
+            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.all}</span>
+          {/if}
+        </button>
 
         <div class="h-px bg-overlay/[0.07] my-1.5 mx-2"></div>
 
         <!-- URLs -->
-        <div class="relative flex items-center">
-          {#if selectedGroup === 'URL'}
-            <span class="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-[18px] bg-[#AEB291] rounded-r-full pointer-events-none" aria-hidden="true"></span>
+        <button
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'URL' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => (selectedGroup = "URL")}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'URL' ? 'text-fg/80' : 'text-fg/38'}">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span class="flex-1 min-w-0 truncate text-left">URLs</span>
+          {#if sidebarCounts.url > 0}
+            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.url}</span>
           {/if}
-          <button
-            class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'URL' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-            onclick={() => (selectedGroup = "URL")}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'URL' ? 'text-[#AEB291]' : 'text-fg/38'}">
-              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-            </svg>
-            <span class="flex-1 min-w-0 truncate">URLs</span>
-            {#if sidebarCounts.url > 0}
-              <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.url}</span>
-            {/if}
-          </button>
-        </div>
+        </button>
 
         <!-- Text -->
-        <div class="relative flex items-center">
-          {#if selectedGroup === 'Text'}
-            <span class="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-[18px] bg-[#AEB291] rounded-r-full pointer-events-none" aria-hidden="true"></span>
+        <button
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'Text' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => (selectedGroup = "Text")}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'Text' ? 'text-fg/80' : 'text-fg/38'}">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span class="flex-1 min-w-0 truncate text-left">Text</span>
+          {#if sidebarCounts.text > 0}
+            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.text}</span>
           {/if}
-          <button
-            class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'Text' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-            onclick={() => (selectedGroup = "Text")}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'Text' ? 'text-[#AEB291]' : 'text-fg/38'}">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-            </svg>
-            <span class="flex-1 min-w-0 truncate">Text</span>
-            {#if sidebarCounts.text > 0}
-              <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.text}</span>
-            {/if}
-          </button>
-        </div>
+        </button>
 
         <!-- Files -->
-        <div class="relative flex items-center">
-          {#if selectedGroup === 'Files'}
-            <span class="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-[18px] bg-[#AEB291] rounded-r-full pointer-events-none" aria-hidden="true"></span>
+        <button
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'Files' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => (selectedGroup = "Files")}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'Files' ? 'text-fg/80' : 'text-fg/38'}">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="flex-1 min-w-0 truncate text-left">Files</span>
+          {#if sidebarCounts.files > 0}
+            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.files}</span>
           {/if}
-          <button
-            class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'Files' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-            onclick={() => (selectedGroup = "Files")}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'Files' ? 'text-[#AEB291]' : 'text-fg/38'}">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-            </svg>
-            <span class="flex-1 min-w-0 truncate">Files</span>
-            {#if sidebarCounts.files > 0}
-              <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.files}</span>
-            {/if}
-          </button>
-        </div>
+        </button>
 
       </nav>
 
@@ -1063,10 +1082,7 @@
 
       <div class="flex-1 overflow-y-auto custom-scrollbar px-2 pb-3 space-y-px">
         {#each groups as group}
-          <div class="group/g relative flex items-center">
-            {#if selectedGroup === group}
-              <span class="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-[14px] bg-[#AEB291]/70 rounded-r-full pointer-events-none" aria-hidden="true"></span>
-            {/if}
+          <div class="group/g relative flex items-center rounded-lg {selectedGroup === group ? 'bg-overlay/[0.07]' : ''}">
             {#if editingGroup === group}
               <input type="text" bind:value={editGroupName}
                 class="flex-1 bg-transparent text-[13px] pl-3 pr-2 py-1.5 focus:outline-none text-fg border-b border-[#AEB291]/25"
@@ -1074,10 +1090,11 @@
                 onkeydown={(e) => { if (e.key === "Enter") renameGroup(); if (e.key === "Escape") editingGroup = null; }} />
             {:else}
               <button
-                class="flex-1 min-w-0 flex items-center pl-3 pr-1 py-1.5 text-[13px] truncate transition-colors {selectedGroup === group ? 'text-fg font-medium' : 'text-fg/52 hover:text-fg/80'}"
+                class="flex-1 min-w-0 flex items-center gap-2.5 pl-3 pr-1 py-1.5 text-[13px] truncate transition-colors {selectedGroup === group ? 'text-fg font-medium' : 'text-fg/52 hover:text-fg/80'}"
                 onclick={() => { selectedGroup = group; }}
               >
-                <span class="block truncate flex-1">{group}</span>
+                <span class="w-[7px] h-[7px] rounded-full shrink-0" style="background:{groupDotColor(group)}" aria-hidden="true"></span>
+                <span class="block truncate flex-1 text-left">{group}</span>
                 {#if sidebarCounts.groups[group] !== undefined && sidebarCounts.groups[group] > 0}
                   <span class="text-[10px] text-fg/30 tabular-nums ml-1.5 shrink-0">{sidebarCounts.groups[group]}</span>
                 {/if}
@@ -1169,35 +1186,25 @@
 
           <!-- ── PINNED section ── -->
           {#if groupedHistory.pinned.length > 0}
-            <div class="section-header text-amber-400/50">
-              <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+            <div class="section-header text-fg/32">
+              <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="text-[#D9A94F]/80"><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
               Pinned
             </div>
-            <div class="space-y-1.5 mb-4">
+            <div class="mb-3">
               {#each groupedHistory.pinned as {item, index}}
                 {@const urlInfo = parseUrl(item.raw_content)}
                 {@const codeLang = !urlInfo ? detectCodeLang(item.raw_content) : null}
                 {@const isFlashing = flashingItemId === item.id}
                 {@const isSelected = selectedIndex === index}
                 <div
-                  class="group/card relative rounded-xl border transition-all duration-150 cursor-pointer select-none overflow-hidden
-                    {isFlashing ? 'bg-green-500/[0.07] border-green-500/[0.3] shadow-lg shadow-green-500/[0.08]' :
-                     isSelected ? 'bg-[#FF8A3D]/[0.07] border-[#FF8A3D]/[0.22] shadow-md shadow-[#FF8A3D]/[0.08]' :
-                                  'bg-amber-400/[0.03] border-amber-400/[0.12] hover:bg-amber-400/[0.05] hover:border-amber-400/[0.18] hover:shadow-lg hover:shadow-black/[0.25] hover:-translate-y-px'}
-                    active:scale-[0.995] active:translate-y-0"
+                  class="clip-row {isFlashing ? '!bg-green-500/[0.08]' : isSelected ? 'selected' : ''}"
                   onclick={() => { selectedIndex = index; }}
                   onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyItem(item, index); } }}
                   role="button" tabindex="0" data-index={index}
                 >
-                  <!-- Pinned left bar (amber, always visible) -->
-                  <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-amber-400/{isSelected ? '70' : '45'} rounded-r-full" aria-hidden="true"></div>
-                  {#if isSelected}
-                    <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#FF8A3D] to-[#ff6b1a] rounded-r-full" aria-hidden="true"></div>
-                  {/if}
-
-                  <div class="pl-4 pr-3 pt-3 pb-2.5">
+                  <div class="flex-1 min-w-0">
                     {@render cardContent(item, urlInfo, codeLang, isSelected)}
-                    {@render cardMeta(item, isSelected, index)}
+                    {@render cardMeta(item, urlInfo, codeLang, isSelected, index)}
                   </div>
                 </div>
               {/each}
@@ -1215,36 +1222,21 @@
               <div class="section-header {section.headerColor}">
                 {section.label}
               </div>
-              <div class="space-y-1.5 mb-4">
+              <div class="mb-3">
                 {#each section.items as {item, index}}
                   {@const urlInfo = parseUrl(item.raw_content)}
                   {@const codeLang = !urlInfo ? detectCodeLang(item.raw_content) : null}
                   {@const isFlashing = flashingItemId === item.id}
                   {@const isSelected = selectedIndex === index}
                   <div
-                    class="group/card relative rounded-xl border transition-all duration-150 cursor-pointer select-none overflow-hidden
-                      {isFlashing ? 'bg-green-500/[0.07] border-green-500/[0.3] shadow-lg shadow-green-500/[0.08]' :
-                       isSelected ? 'bg-[#FF8A3D]/[0.08] border-[#FF8A3D]/[0.28] shadow-md shadow-[#FF8A3D]/[0.1]' :
-                                    'bg-overlay/[0.04] border-overlay/[0.1] hover:bg-overlay/[0.06] hover:border-overlay/[0.16] hover:shadow-lg hover:shadow-black/[0.3] hover:-translate-y-px'}
-                      active:scale-[0.995] active:translate-y-0"
+                    class="clip-row {isFlashing ? '!bg-green-500/[0.08]' : isSelected ? 'selected' : ''}"
                     onclick={() => copyItem(item, index)}
                     onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyItem(item, index); } }}
                     role="button" tabindex="0" data-index={index}
                   >
-                    <!-- Content-type left accent (non-selected) -->
-                    {#if isSelected}
-                      <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#FF8A3D] to-[#ff6b1a] rounded-r-full" aria-hidden="true"></div>
-                    {:else if urlInfo}
-                      <div class="absolute left-0 top-0 bottom-0 w-[2px] bg-sky-400/30 rounded-r-full" aria-hidden="true"></div>
-                    {:else if codeLang}
-                      <div class="absolute left-0 top-0 bottom-0 w-[2px] bg-violet-400/30 rounded-r-full" aria-hidden="true"></div>
-                    {:else if item.is_manual}
-                      <div class="absolute left-0 top-0 bottom-0 w-[2px] bg-[#FF8A3D]/25 rounded-r-full" aria-hidden="true"></div>
-                    {/if}
-
-                    <div class="pl-4 pr-3 pt-3 pb-2.5">
+                    <div class="flex-1 min-w-0">
                       {@render cardContent(item, urlInfo, codeLang, isSelected)}
-                      {@render cardMeta(item, isSelected, index)}
+                      {@render cardMeta(item, urlInfo, codeLang, isSelected, index)}
                     </div>
                   </div>
                 {/each}
@@ -1407,15 +1399,11 @@
   </div>
 {/snippet}
 
-{#snippet cardMeta(item: ClipboardItem, isSelected: boolean, index: number)}
+{#snippet cardMeta(item: ClipboardItem, urlInfo: {domain:string;path:string}|null, codeLang: string|null, isSelected: boolean, index: number)}
+  {@const t = typeInfo(item, urlInfo, codeLang)}
   <div class="flex items-center justify-between mt-2 pt-2 border-t border-overlay/[0.07]">
     <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-      <!-- Category icon (only when no other signal) -->
-      {#if !item.groups?.length && !item.category && !item.is_manual}
-        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="text-fg/18 shrink-0">
-          {@html getCategoryIcon(item.category)}
-        </svg>
-      {/if}
+      <span class="pill {t.cls}">{t.label}</span>
       <!-- Group / category pills -->
       {#if item.groups && item.groups.length > 0}
         {#each item.groups as grp}
@@ -1642,6 +1630,14 @@
           <div class="text-[9px] font-semibold uppercase tracking-[0.1em] text-fg/20 mb-1.5">Maintainer</div>
           <div class="text-[13px] font-medium text-fg/60">Lemayian-dev</div>
         </div>
+        <a href="https://isaaclemayian.com" target="_blank" rel="noopener noreferrer"
+          class="flex items-center justify-between p-3 bg-overlay/[0.03] hover:bg-overlay/[0.05] rounded-xl border border-overlay/[0.05] transition-colors group">
+          <div class="flex items-center gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-fg/60 shrink-0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <div><div class="text-[12px] font-medium text-fg/55">Website</div><div class="text-[10px] text-fg/25">isaaclemayian.com</div></div>
+          </div>
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-fg/20 group-hover:text-fg/40 transition-colors"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
         <a href="https://github.com/Lemayian-dev/clipora" target="_blank" rel="noopener noreferrer"
           class="flex items-center justify-between p-3 bg-overlay/[0.03] hover:bg-overlay/[0.05] rounded-xl border border-overlay/[0.05] transition-colors group">
           <div class="flex items-center gap-2.5">

@@ -195,6 +195,8 @@ Clipora is a rebrand and continuation of **Ortu**, originally created by
 [Abhijith P Subash](https://abhijithpsubash.com). The project's origin story is
 preserved in [docs/FOUNDER_STORY.md](docs/FOUNDER_STORY.md).
 
+Maintained by [Lemayian-dev](https://isaaclemayian.com).
+
 ## License
 
 [MIT](LICENSE) © 2025–2026 Abhijith P Subash, © 2026 Lemayian-dev
