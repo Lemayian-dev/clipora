@@ -1184,6 +1184,13 @@
 
         {:else}
 
+          <!-- ── Column header ── -->
+          <div class="flex items-center h-7 mb-1 border-b border-overlay/[0.07] text-[10px] font-semibold tracking-[0.04em] uppercase text-fg/26">
+            <span class="flex-1">Content</span>
+            <span class="hidden sm:block w-16 shrink-0">Type</span>
+            <span class="hidden sm:block w-16 shrink-0 text-right">Copied</span>
+          </div>
+
           <!-- ── PINNED section ── -->
           {#if groupedHistory.pinned.length > 0}
             <div class="section-header text-fg/32">
@@ -1194,6 +1201,7 @@
               {#each groupedHistory.pinned as {item, index}}
                 {@const urlInfo = parseUrl(item.raw_content)}
                 {@const codeLang = !urlInfo ? detectCodeLang(item.raw_content) : null}
+                {@const t = typeInfo(item, urlInfo, codeLang)}
                 {@const isFlashing = flashingItemId === item.id}
                 {@const isSelected = selectedIndex === index}
                 <div
@@ -1204,8 +1212,10 @@
                 >
                   <div class="flex-1 min-w-0">
                     {@render cardContent(item, urlInfo, codeLang, isSelected)}
-                    {@render cardMeta(item, urlInfo, codeLang, isSelected, index)}
+                    {@render cardMeta(item, isSelected, index)}
                   </div>
+                  <span class="hidden sm:flex w-16 shrink-0 pt-0.5"><span class="pill {t.cls}">{t.label}</span></span>
+                  <span class="hidden sm:block w-16 shrink-0 text-right text-[11px] text-fg/32 pt-1.5">{relativeTime(item.created_at)}</span>
                 </div>
               {/each}
             </div>
@@ -1226,6 +1236,7 @@
                 {#each section.items as {item, index}}
                   {@const urlInfo = parseUrl(item.raw_content)}
                   {@const codeLang = !urlInfo ? detectCodeLang(item.raw_content) : null}
+                  {@const t = typeInfo(item, urlInfo, codeLang)}
                   {@const isFlashing = flashingItemId === item.id}
                   {@const isSelected = selectedIndex === index}
                   <div
@@ -1236,8 +1247,10 @@
                   >
                     <div class="flex-1 min-w-0">
                       {@render cardContent(item, urlInfo, codeLang, isSelected)}
-                      {@render cardMeta(item, urlInfo, codeLang, isSelected, index)}
+                      {@render cardMeta(item, isSelected, index)}
                     </div>
+                    <span class="hidden sm:flex w-16 shrink-0 pt-0.5"><span class="pill {t.cls}">{t.label}</span></span>
+                    <span class="hidden sm:block w-16 shrink-0 text-right text-[11px] text-fg/32 pt-1.5">{relativeTime(item.created_at)}</span>
                   </div>
                 {/each}
               </div>
@@ -1399,12 +1412,10 @@
   </div>
 {/snippet}
 
-{#snippet cardMeta(item: ClipboardItem, urlInfo: {domain:string;path:string}|null, codeLang: string|null, isSelected: boolean, index: number)}
-  {@const t = typeInfo(item, urlInfo, codeLang)}
+{#snippet cardMeta(item: ClipboardItem, isSelected: boolean, index: number)}
   <div class="flex items-center justify-between mt-2 pt-2 border-t border-overlay/[0.07]">
     <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-      <span class="pill {t.cls}">{t.label}</span>
-      <!-- Group / category pills -->
+      <!-- Group pills (user-created groups only; auto-detected tags stay internal) -->
       {#if item.groups && item.groups.length > 0}
         {#each item.groups as grp}
           <div class="inline-flex items-center rounded-full bg-overlay/[0.07] border border-overlay/[0.12] hover:border-[#AEB291]/35 transition-colors overflow-hidden">
@@ -1420,17 +1431,12 @@
             {/if}
           </div>
         {/each}
-      {:else if item.category}
-        <button
-          class="text-[9px] font-semibold uppercase tracking-wide py-0.5 px-2 rounded-full bg-overlay/[0.07] text-fg/48 border border-overlay/[0.12] hover:text-[#AEB291] hover:border-[#AEB291]/35 transition-colors"
-          onclick={(e) => { e.stopPropagation(); selectedGroup = item.category; }}
-        >{item.category}</button>
       {/if}
       {#if item.is_manual}
         <span class="text-[9px] font-semibold uppercase tracking-wide py-0.5 px-2 rounded-full bg-[#FF8A3D]/[0.1] text-[#FF8A3D]/68 border border-[#FF8A3D]/[0.2]">manual</span>
       {/if}
-      <!-- Relative time -->
-      <span class="text-[10px] text-fg/32">{relativeTime(item.created_at)}</span>
+      <!-- Relative time (mobile / narrow width only — the column shows it otherwise) -->
+      <span class="sm:hidden text-[10px] text-fg/32">{relativeTime(item.created_at)}</span>
     </div>
     <!-- Copy button (the only way to copy in the main window) -->
     <button

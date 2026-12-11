@@ -845,10 +845,10 @@ impl ClipboardDB {
             for chunk in item_ids.chunks(900) {
                 let placeholders: Vec<String> = chunk.iter().map(|_| "?".to_string()).collect();
                 let sql = format!(
-                    "SELECT ig.item_id, g.name 
+                    "SELECT ig.item_id, g.name
                      FROM item_groups ig
                      JOIN groups g ON ig.group_id = g.id
-                     WHERE ig.item_id IN ({})",
+                     WHERE ig.item_id IN ({}) AND g.is_system = 0",
                     placeholders.join(",")
                 );
 
@@ -1342,10 +1342,10 @@ impl ClipboardDB {
             let item_ids: Vec<String> = history.iter().map(|i| i.id.to_string()).collect();
             let placeholders: Vec<String> = item_ids.iter().map(|_| "?".to_string()).collect();
             let sql_groups = format!(
-                "SELECT ig.item_id, g.name 
-                 FROM item_groups ig 
+                "SELECT ig.item_id, g.name
+                 FROM item_groups ig
                  JOIN groups g ON ig.group_id = g.id
-                 WHERE ig.item_id IN ({})",
+                 WHERE ig.item_id IN ({}) AND g.is_system = 0",
                 placeholders.join(",")
             );
 

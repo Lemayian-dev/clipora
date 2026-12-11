@@ -1,6 +1,6 @@
 [package]
 name = "Clipora"
-version = "2.1.3"
+version = "2.1.4"
 description = "A fast, local-first, privacy-focused clipboard manager built with Tauri, Rust, and SvelteKit."
 authors = ["Abhijith P Subash", "Lemayian-dev"]
 edition = "2021"
