@@ -8,7 +8,7 @@
   import { getVersion } from "@tauri-apps/api/app";
   import { buildSearchQuery, clipPreview } from "$lib/filters";
   import { getKeyLabels, getShortcutSections, getNamedShortcuts, prettyAccelerator } from "$lib/shortcuts";
-  import { getAvailableUpdate, downloadUpdate, dismissUpdate, isUpdateDismissed } from "$lib/updater";
+  import { getAvailableUpdate, downloadUpdate, dismissUpdate, isUpdateDismissed, getLastSeenVersion, setLastSeenVersion, getOwnReleaseNotes } from "$lib/updater";
   import { goto } from "$app/navigation";
   import { showToast } from "$lib/toast";
   import Toaster from "$lib/Toaster.svelte";
@@ -28,6 +28,17 @@
   let isViewingGroups = $state(false);
   let capturePaused = $state(false);
   let selectedGroup = $state<string | null>(null);
+  // Which primary section the main content area shows.
+  let activeView = $state<"clips" | "pasteStack" | "snippets">("clips");
+  // Content-type filter for the Clips view's pill row (independent of selectedGroup).
+  let typeFilter = $state<"all" | "text" | "link" | "image" | "files" | "code">("all");
+  let listViewMode = $state<"list" | "grid">(
+    (typeof localStorage !== "undefined" && localStorage.getItem("clipora-view-mode") === "grid") ? "grid" : "list",
+  );
+  function setListViewMode(mode: "list" | "grid") {
+    listViewMode = mode;
+    try { localStorage.setItem("clipora-view-mode", mode); } catch { /* storage unavailable */ }
+  }
   let newGroupName = $state("");
   let editingGroup = $state<string | null>(null);
   let editGroupName = $state("");
@@ -44,6 +55,9 @@
   let processingIO = $state(false);
   let showHelpModal = $state(false);
   let showAboutModal = $state(false);
+  let showWhatsNewModal = $state(false);
+  let whatsNewVersion = $state("");
+  let whatsNewNotes = $state<string | null>(null);
 
   // Transforms shared by "Copy as" (F3) and per-app paste rules (F5).
   const TRANSFORM_OPTIONS: { value: string; label: string }[] = [
@@ -78,7 +92,6 @@
   }
 
   // ── Snippets (with smart variables) ─────────────────────
-  let showSnippetsModal = $state(false);
   let snippets = $state<Snippet[]>([]);
   let editSnippetId = $state<number | null>(null); // null = list view, -1 = new, >0 = editing
   let editSnippetName = $state("");
@@ -143,7 +156,6 @@
   let checkingMacAccessibility = $state(false);
   let showMoreMenu = $state(false);
   let pasteStack = $state<ClipboardItem[]>([]);
-  let showStackPanel = $state(false);
   let updateAvailable = $state(false);
   let latestVersion = $state("");
   let showAddItemModal = $state(false);
@@ -166,11 +178,29 @@
     confirmModal = { message, onConfirm };
   }
 
-  // ── Derived: pinned-first sort ─────────────────────────
-  let displayHistory = $derived([
-    ...history.filter(i => i.is_permanent),
-    ...history.filter(i => !i.is_permanent),
-  ]);
+  // Content-type bucket for the pill row filter — shares its logic with
+  // typeInfo()'s per-row label below, just without a pre-parsed urlInfo/codeLang.
+  function classify(item: ClipboardItem): "text" | "link" | "image" | "files" | "code" {
+    if (item.content_type === "image") return "image";
+    if (item.content_type === "files") return "files";
+    if (!item.is_sensitive) {
+      if (parseUrl(item.raw_content)) return "link";
+      if (detectCodeLang(item.raw_content)) return "code";
+    }
+    return "text";
+  }
+
+  let typeCounts = $derived.by(() => {
+    const counts = { all: history.length, text: 0, link: 0, image: 0, files: 0, code: 0 };
+    for (const i of history) counts[classify(i)]++;
+    return counts;
+  });
+
+  // ── Derived: type-filtered, pinned-first sort ──────────
+  let displayHistory = $derived.by(() => {
+    const base = typeFilter === "all" ? history : history.filter(i => classify(i) === typeFilter);
+    return [...base.filter(i => i.is_permanent), ...base.filter(i => !i.is_permanent)];
+  });
 
   // ── Derived: time-grouped display history ──────────────
   interface IndexedItem { item: ClipboardItem; index: number }
@@ -211,15 +241,11 @@
 
   // ── Derived: sidebar counts ────────────────────────────
   let sidebarCounts = $derived.by(() => {
-    const all    = allItems.length;
-    const url    = allItems.filter(i => i.category === "URL").length;
-    const text   = allItems.filter(i => i.category === "Text").length;
-    const files  = allItems.filter(i => i.content_type === "files").length;
     const groupCounts: Record<string, number> = {};
     for (const g of groups) {
       groupCounts[g] = allItems.filter(i => i.groups?.includes(g)).length;
     }
-    return { all, url, text, files, groups: groupCounts };
+    return { all: allItems.length, groups: groupCounts };
   });
 
   // ── Platform / version ─────────────────────────────────
@@ -255,6 +281,7 @@
     try {
       currentPlatform = await platform();
       appVersion = await getVersion();
+      checkWhatsNew(appVersion);
       await loadShortcuts();
       await refreshMacAccessibilityStatus();
       try { capturePaused = (await invoke("get_capture_paused")) as boolean; } catch { /* keep default */ }
@@ -504,6 +531,19 @@
     updateAvailable = false;
   }
 
+  // One-time "what's new" popup, shown only when this version differs from
+  // the last one this install recorded (so a fresh install stays silent —
+  // there's nothing "new" to compare against yet).
+  async function checkWhatsNew(version: string) {
+    const lastSeen = getLastSeenVersion();
+    if (lastSeen && lastSeen !== version) {
+      whatsNewVersion = version;
+      showWhatsNewModal = true;
+      whatsNewNotes = await getOwnReleaseNotes(version);
+    }
+    setLastSeenVersion(version);
+  }
+
   // ── Group management ───────────────────────────────────
 
   async function createGroup() {
@@ -748,6 +788,10 @@
     return () => clearTimeout(t);
   });
 
+  // The type-filter pill row is client-side only (no reload needed), but a
+  // stale selectedIndex could otherwise point past the shorter filtered list.
+  $effect(() => { typeFilter; selectedIndex = 0; });
+
   // Coalesces bursts of clipboard captures into a single reload.
   let reloadTimer: ReturnType<typeof setTimeout> | null = null;
   function scheduleReload() {
@@ -840,53 +884,18 @@
       {/if}
     </button>
     <div class="flex items-center gap-1">
-      <!-- Paste stack -->
-      <div class="relative mr-1">
-        <button
-          onclick={() => { showStackPanel = !showStackPanel; if (showStackPanel) loadStack(); }}
-          aria-label="Paste stack"
-          title="Paste stack ({globalLabels.paste_stack} to paste next)"
-          class=" relative h-[26px] w-[26px] flex items-center justify-center rounded-md transition-all {pasteStack.length > 0 ? 'text-[#FF8A3D] hover:bg-[#FF8A3D]/[0.12]' : 'text-fg/55 hover:text-fg/90 hover:bg-overlay/[0.09]'}"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-          {#if pasteStack.length > 0}
-            <span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#FF8A3D] text-black text-[9px] font-bold flex items-center justify-center leading-none">{pasteStack.length}</span>
-          {/if}
-        </button>
-        {#if showStackPanel}
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div role="menu" tabindex="-1"
-            class="absolute right-0 top-[30px] w-72 bg-raised border border-overlay/[0.14] rounded-xl shadow-2xl shadow-black/70 z-50 overflow-hidden"
-            onmouseleave={() => (showStackPanel = false)}>
-            <div class="px-3 py-2.5 border-b border-overlay/[0.07] flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-fg/70">Paste Stack <span class="text-fg/35">({pasteStack.length})</span></span>
-              {#if pasteStack.length > 0}
-                <button onclick={clearStack} class="text-[10px] text-fg/40 hover:text-[#FF8A3D] transition-colors">Clear all</button>
-              {/if}
-            </div>
-            {#if pasteStack.length === 0}
-              <div class="px-3 py-5 text-center text-[11px] text-fg/35">
-                Stack is empty.<br />Use the stack icon on an item, or press <kbd class="kbd px-1 py-0.5 text-[9px]">{globalLabels.copy_stack}</kbd> in any app to queue your selection.
-              </div>
-            {:else}
-              <div class="max-h-64 overflow-y-auto custom-scrollbar py-1">
-                {#each pasteStack as item, i}
-                  <div class="flex items-center gap-2 px-2.5 py-1.5 hover:bg-overlay/[0.05] group/stk">
-                    <span class="w-4 shrink-0 text-[10px] font-mono text-fg/30 text-right">{i + 1}</span>
-                    <span class="flex-1 min-w-0 truncate text-[12px] text-fg/70">{stackItemLabel(item)}</span>
-                    <button onclick={() => removeFromStack(item.id)} aria-label="Remove" class="shrink-0 opacity-0 group-hover/stk:opacity-100 text-fg/30 hover:text-[#FF8A3D] transition-all">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
-                  </div>
-                {/each}
-              </div>
-            {/if}
-            <div class="px-3 py-2 border-t border-overlay/[0.07] bg-overlay/[0.02]">
-              <p class="text-[10px] text-fg/40 leading-relaxed"><kbd class="kbd px-1 py-0.5 text-[9px]">{globalLabels.copy_stack}</kbd> queues your selection · <kbd class="kbd px-1 py-0.5 text-[9px]">{globalLabels.paste_stack}</kbd> pastes the next item, in order.</p>
-            </div>
-          </div>
+      <!-- Paste stack: jumps to the Paste stack view in the sidebar -->
+      <button
+        onclick={() => { activeView = "pasteStack"; loadStack(); }}
+        aria-label="Paste stack"
+        title="Paste stack ({globalLabels.paste_stack} to paste next)"
+        class="relative mr-1 h-[26px] w-[26px] flex items-center justify-center rounded-md transition-all {pasteStack.length > 0 ? 'text-[#FF8A3D] hover:bg-[#FF8A3D]/[0.12]' : 'text-fg/55 hover:text-fg/90 hover:bg-overlay/[0.09]'}"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        {#if pasteStack.length > 0}
+          <span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#FF8A3D] text-black text-[9px] font-bold flex items-center justify-center leading-none">{pasteStack.length}</span>
         {/if}
-      </div>
+      </button>
       <button
         onclick={() => { newItemGroupInput = selectedGroup || ""; showAddItemModal = true; }}
         class="flex items-center gap-1.5 h-[26px] px-2.5 rounded-md text-[11px] font-semibold text-black transition-all bg-[#FF8A3D] hover:bg-[#ff9a56] active:scale-95 shadow-sm shadow-[#FF8A3D]/25"
@@ -942,10 +951,6 @@
               Export All (.txt)
             </button>
             <div class="h-px bg-overlay/[0.05] my-1 mx-3"></div>
-            <button onclick={() => { showMoreMenu=false; editSnippetId=null; loadSnippets(); showSnippetsModal=true; }} class="menu-item">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-              Snippets
-            </button>
             <button onclick={() => { showMoreMenu=false; loadShortcuts(); showHelpModal=true; }} class="menu-item">
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               Help
@@ -1011,65 +1016,48 @@
         <span class="text-[13px] font-semibold tracking-tight text-fg/85">Clipora</span>
       </div>
 
-      <nav class="px-2 space-y-px">
-        <!-- All History -->
+      <div class="px-3.5 pb-1">
+        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-fg/38">Main</span>
+      </div>
+      <nav class="px-2 space-y-px mb-3">
+        <!-- Clips -->
         <button
-          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === null ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-          onclick={() => { selectedGroup = null; }}
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {activeView === 'clips' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => { activeView = "clips"; }}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === null ? 'text-[#FF8A3D]' : 'text-fg/38'}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{activeView === 'clips' ? 'text-[#FF8A3D]' : 'text-fg/38'}">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
           </svg>
-          <span class="flex-1 min-w-0 truncate text-left">All History</span>
+          <span class="flex-1 min-w-0 truncate text-left">Clips</span>
           {#if sidebarCounts.all > 0}
             <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.all}</span>
           {/if}
         </button>
 
-        <div class="h-px bg-overlay/[0.07] my-1.5 mx-2"></div>
-
-        <!-- URLs -->
+        <!-- Paste stack -->
         <button
-          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'URL' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-          onclick={() => (selectedGroup = "URL")}
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {activeView === 'pasteStack' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => { activeView = "pasteStack"; loadStack(); }}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'URL' ? 'text-fg/80' : 'text-fg/38'}">
-            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{activeView === 'pasteStack' ? 'text-fg/80' : 'text-fg/38'}">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
           </svg>
-          <span class="flex-1 min-w-0 truncate text-left">URLs</span>
-          {#if sidebarCounts.url > 0}
-            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.url}</span>
+          <span class="flex-1 min-w-0 truncate text-left">Paste stack</span>
+          {#if pasteStack.length > 0}
+            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{pasteStack.length}</span>
           {/if}
         </button>
 
-        <!-- Text -->
+        <!-- Snippets -->
         <button
-          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'Text' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-          onclick={() => (selectedGroup = "Text")}
+          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {activeView === 'snippets' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
+          onclick={() => { activeView = "snippets"; editSnippetId = null; loadSnippets(); }}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'Text' ? 'text-fg/80' : 'text-fg/38'}">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{activeView === 'snippets' ? 'text-fg/80' : 'text-fg/38'}">
+            <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
           </svg>
-          <span class="flex-1 min-w-0 truncate text-left">Text</span>
-          {#if sidebarCounts.text > 0}
-            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.text}</span>
-          {/if}
+          <span class="flex-1 min-w-0 truncate text-left">Snippets</span>
         </button>
-
-        <!-- Files -->
-        <button
-          class="w-full flex items-center gap-2.5 pl-3 pr-2 py-[7px] rounded-lg text-[13px] transition-all {selectedGroup === 'Files' ? 'text-fg font-medium bg-overlay/[0.07]' : 'text-fg/52 hover:text-fg/80 hover:bg-overlay/[0.05]'}"
-          onclick={() => (selectedGroup = "Files")}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="{selectedGroup === 'Files' ? 'text-fg/80' : 'text-fg/38'}">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-          </svg>
-          <span class="flex-1 min-w-0 truncate text-left">Files</span>
-          {#if sidebarCounts.files > 0}
-            <span class="text-[10px] text-fg/32 tabular-nums shrink-0">{sidebarCounts.files}</span>
-          {/if}
-        </button>
-
       </nav>
 
       <!-- Groups section -->
@@ -1091,7 +1079,7 @@
             {:else}
               <button
                 class="flex-1 min-w-0 flex items-center gap-2.5 pl-3 pr-1 py-1.5 text-[13px] truncate transition-colors {selectedGroup === group ? 'text-fg font-medium' : 'text-fg/52 hover:text-fg/80'}"
-                onclick={() => { selectedGroup = group; }}
+                onclick={() => { selectedGroup = group; activeView = "clips"; }}
               >
                 <span class="w-[7px] h-[7px] rounded-full shrink-0" style="background:{groupDotColor(group)}" aria-hidden="true"></span>
                 <span class="block truncate flex-1 text-left">{group}</span>
@@ -1118,26 +1106,64 @@
 
     <!-- ── Main area ──────────────────────────────────── -->
     <main class="flex-1 min-w-0 flex flex-col bg-app">
+    {#if activeView === "clips"}
 
-      <!-- Search -->
-      <div class="px-3 pt-3 pb-2.5">
-        <div class="relative flex items-center gap-2">
-          <div class="flex-1 relative">
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="absolute left-3 top-1/2 -translate-y-1/2 text-fg/35 pointer-events-none">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input type="text" bind:this={searchInput} bind:value={searchQuery}
-              placeholder={selectedGroup ? `Search in ${selectedGroup}…` : "Search clips…"}
-              class="w-full bg-overlay/[0.05] border border-overlay/[0.1] rounded-xl pl-9 pr-3 py-2.5 text-[13px] text-fg/85 focus:outline-none focus:bg-overlay/[0.07] focus:border-overlay/[0.18] transition-all placeholder:text-fg/30" />
+      <!-- Header: title, search, type-filter pills, view toggle -->
+      <div class="px-4 pt-4 pb-2.5 border-b border-overlay/[0.07]">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="min-w-0">
+            <h1 class="text-[17px] font-semibold tracking-tight text-fg/90 leading-tight">Clips</h1>
+            <p class="text-[11.5px] text-fg/35 mt-0.5">Everything you copy, searchable and ready to reuse.</p>
           </div>
-          {#if selectedGroup}
-            <div class="flex items-center gap-1.5 shrink-0 rounded-full bg-overlay/[0.06] border border-overlay/[0.08] px-2.5 py-1">
-              <span class="text-[11px] font-medium text-[#AEB291]">{selectedGroup}</span>
-              <button onclick={() => (selectedGroup = null)} aria-label="Clear filter" class="text-fg/25 hover:text-fg/60 transition-colors leading-none">
-                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="relative">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg/35 pointer-events-none">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" bind:this={searchInput} bind:value={searchQuery}
+                placeholder={selectedGroup ? `Search in ${selectedGroup}…` : "Search clips…"}
+                class="w-[180px] bg-overlay/[0.05] border border-overlay/[0.1] rounded-lg pl-8 pr-3 py-[7px] text-[12.5px] text-fg/85 focus:outline-none focus:bg-overlay/[0.07] focus:border-overlay/[0.18] transition-all placeholder:text-fg/30" />
             </div>
-          {/if}
+            {#if selectedGroup}
+              <div class="flex items-center gap-1.5 shrink-0 rounded-full bg-overlay/[0.06] border border-overlay/[0.08] px-2.5 py-1">
+                <span class="text-[11px] font-medium text-[#AEB291]">{selectedGroup}</span>
+                <button onclick={() => (selectedGroup = null)} aria-label="Clear filter" class="text-fg/25 hover:text-fg/60 transition-colors leading-none">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            {/if}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 flex-wrap min-w-0">
+            {#each ([
+              { key: "all", label: "All", count: typeCounts.all },
+              { key: "text", label: "Text", count: typeCounts.text },
+              { key: "link", label: "Links", count: typeCounts.link },
+              { key: "image", label: "Images", count: typeCounts.image },
+              { key: "files", label: "Files", count: typeCounts.files },
+              { key: "code", label: "Code", count: typeCounts.code },
+            ] as const) as f}
+              {#if f.key === "all" || f.count > 0}
+                <button
+                  onclick={() => (typeFilter = f.key)}
+                  class="h-[26px] px-2.5 rounded-md text-[12px] font-medium transition-all flex items-center gap-1.5 border {typeFilter === f.key ? 'bg-overlay/[0.09] text-fg/85 border-overlay/[0.12]' : 'text-fg/40 hover:text-fg/65 border-transparent'}"
+                >
+                  {f.label}
+                  {#if f.count > 0}<span class="text-[10px] {typeFilter === f.key ? 'text-fg/40' : 'text-fg/25'}">{f.count}</span>{/if}
+                </button>
+              {/if}
+            {/each}
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0 rounded-md border border-overlay/[0.1] p-0.5">
+            <button onclick={() => setListViewMode("list")} aria-label="List view" title="List view" class="h-[22px] w-[22px] flex items-center justify-center rounded transition-all {listViewMode === 'list' ? 'bg-overlay/[0.09] text-fg/80' : 'text-fg/35 hover:text-fg/60'}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <button onclick={() => setListViewMode("grid")} aria-label="Grid view" title="Grid view" class="h-[22px] w-[22px] flex items-center justify-center rounded transition-all {listViewMode === 'grid' ? 'bg-overlay/[0.09] text-fg/80' : 'text-fg/35 hover:text-fg/60'}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1180,6 +1206,39 @@
                 </div>
               </div>
             {/if}
+          </div>
+
+        {:else if listViewMode === "grid"}
+
+          <!-- ── Grid view ── -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            {#each displayHistory as item, index}
+              {@const urlInfo = parseUrl(item.raw_content)}
+              {@const codeLang = !urlInfo ? detectCodeLang(item.raw_content) : null}
+              {@const t = typeInfo(item, urlInfo, codeLang)}
+              {@const isSelected = selectedIndex === index}
+              <button
+                class="group/tile relative flex flex-col text-left rounded-xl border p-2.5 h-[120px] transition-all {isSelected ? 'border-[#FF8A3D]/40 bg-[#FF8A3D]/[0.06]' : 'border-overlay/[0.08] hover:border-overlay/[0.16] hover:bg-overlay/[0.03]'}"
+                onclick={() => copyItem(item, index)}
+              >
+                <div class="flex items-center justify-between mb-1.5 shrink-0">
+                  <span class="pill {t.cls}">{t.label}</span>
+                  {#if item.is_permanent}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="text-[#D9A94F]/80 shrink-0"><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+                  {/if}
+                </div>
+                <div class="flex-1 min-w-0 overflow-hidden">
+                  {#if item.content_type === "image" && thumbCache[item.id]}
+                    <img src={thumbCache[item.id]} alt="" class="w-full h-full object-cover rounded-md" />
+                  {:else}
+                    <p class="text-[11.5px] text-fg/65 leading-snug line-clamp-4 break-words {item.content_type === 'code' ? 'font-mono' : ''}">
+                      {item.is_sensitive ? "••••••••" : clipPreview(item.raw_content, item.content_type)}
+                    </p>
+                  {/if}
+                </div>
+                <span class="text-[9.5px] text-fg/28 mt-1 shrink-0">{relativeTime(item.created_at)}</span>
+              </button>
+            {/each}
           </div>
 
         {:else}
@@ -1258,6 +1317,105 @@
           {/each}
         {/if}
       </div>
+
+    {:else if activeView === "pasteStack"}
+
+      <div class="px-4 pt-4 pb-2.5 border-b border-overlay/[0.07] flex items-center justify-between">
+        <div>
+          <h1 class="text-[17px] font-semibold tracking-tight text-fg/90 leading-tight">Paste Stack</h1>
+          <p class="text-[11.5px] text-fg/35 mt-0.5">Queue items, then paste them one after another, in order.</p>
+        </div>
+        {#if pasteStack.length > 0}
+          <button onclick={clearStack} class="text-[12px] font-medium text-fg/40 hover:text-[#FF8A3D] transition-colors">Clear all</button>
+        {/if}
+      </div>
+      <div class="flex-1 overflow-y-auto custom-scrollbar px-3 py-3">
+        {#if pasteStack.length === 0}
+          <div class="flex flex-col items-center justify-center h-full py-16 text-center max-w-xs mx-auto">
+            <p class="text-[14px] font-medium text-fg/30">Stack is empty</p>
+            <p class="text-[12px] text-fg/18 mt-1.5 leading-relaxed">Use the stack icon on any clip, or press <kbd class="kbd px-1.5 py-0.5 text-[10px]">{globalLabels.copy_stack}</kbd> in any app to queue your selection.</p>
+          </div>
+        {:else}
+          <div class="space-y-1">
+            {#each pasteStack as item, i}
+              <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-overlay/[0.04] group/stk">
+                <span class="w-5 shrink-0 text-[11px] font-mono text-fg/30 text-right">{i + 1}</span>
+                <span class="flex-1 min-w-0 truncate text-[13px] text-fg/75">{stackItemLabel(item)}</span>
+                <button onclick={() => removeFromStack(item.id)} aria-label="Remove" class="shrink-0 opacity-0 group-hover/stk:opacity-100 text-fg/30 hover:text-[#FF8A3D] transition-all p-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <div class="px-4 py-2.5 border-t border-overlay/[0.07] bg-overlay/[0.02]">
+        <p class="text-[11px] text-fg/40 leading-relaxed"><kbd class="kbd px-1.5 py-0.5 text-[10px]">{globalLabels.copy_stack}</kbd> queues your selection · <kbd class="kbd px-1.5 py-0.5 text-[10px]">{globalLabels.paste_stack}</kbd> pastes the next item, in order.</p>
+      </div>
+
+    {:else if activeView === "snippets"}
+
+      <div class="px-4 pt-4 pb-2.5 border-b border-overlay/[0.07] flex items-center justify-between">
+        <div>
+          <h1 class="text-[17px] font-semibold tracking-tight text-fg/90 leading-tight">Snippets</h1>
+          <p class="text-[11.5px] text-fg/35 mt-0.5">Reusable text with smart variables.</p>
+        </div>
+        {#if editSnippetId === null}
+          <button onclick={startNewSnippet} class="flex items-center gap-1.5 h-[28px] px-3 rounded-md text-[12px] font-semibold text-black bg-[#FF8A3D] hover:bg-[#ff9a56] transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New snippet
+          </button>
+        {/if}
+      </div>
+      <div class="flex-1 overflow-y-auto custom-scrollbar px-4 py-3">
+        {#if editSnippetId !== null}
+          <!-- Editor -->
+          <div class="max-w-md space-y-3">
+            <div>
+              <label for="snip-name" class="modal-field-label">Name</label>
+              <input id="snip-name" type="text" bind:value={editSnippetName} placeholder="e.g. Meeting notes" class="modal-input w-full" />
+            </div>
+            <div>
+              <label for="snip-body" class="modal-field-label">Body</label>
+              <textarea id="snip-body" bind:value={editSnippetBody} rows="6" placeholder="Type your snippet… use variables below" class="modal-input w-full resize-none font-mono text-[12px]"></textarea>
+            </div>
+            <div class="p-2.5 bg-overlay/[0.03] rounded-lg border border-overlay/[0.05]">
+              <p class="text-[10px] text-fg/40 leading-relaxed">Variables: <span class="text-[#AEB291]/80 font-mono">&lbrace;&lbrace;clipboard&rbrace;&rbrace; &lbrace;&lbrace;date&rbrace;&rbrace; &lbrace;&lbrace;time&rbrace;&rbrace; &lbrace;&lbrace;datetime&rbrace;&rbrace; &lbrace;&lbrace;date:%d %b %Y&rbrace;&rbrace; &lbrace;&lbrace;uuid&rbrace;&rbrace; &lbrace;&lbrace;input:Name&rbrace;&rbrace;</span></p>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button onclick={cancelSnippetEdit} class="btn-ghost">Cancel</button>
+              <button onclick={saveSnippet} class="btn-primary">Save</button>
+            </div>
+          </div>
+        {:else if snippets.length === 0}
+          <div class="flex flex-col items-center justify-center h-full py-16 text-center max-w-xs mx-auto">
+            <p class="text-[14px] font-medium text-fg/30">No snippets yet</p>
+            <p class="text-[12px] text-fg/18 mt-1.5">Create one to reuse text with variables.</p>
+          </div>
+        {:else}
+          <div class="space-y-1 max-w-lg">
+            {#each snippets as s}
+              <div class="group/snip flex items-center gap-2 p-2.5 rounded-lg hover:bg-overlay/[0.04]">
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] font-medium text-fg/80 truncate">{s.name}</div>
+                  <div class="text-[11px] text-fg/35 truncate">{s.body}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick={() => useSnippet(s)} class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#FF8A3D] text-black hover:bg-[#ff9a56] transition-colors">Use</button>
+                  <button onclick={() => startEditSnippet(s)} aria-label="Edit" class="p-1.5 rounded-md text-fg/40 hover:text-fg/80 hover:bg-overlay/[0.07] transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  </button>
+                  <button onclick={() => removeSnippet(s.id)} aria-label="Delete" class="p-1.5 rounded-md text-fg/40 hover:text-[#FF8A3D] hover:bg-[#FF8A3D]/[0.1] transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+
+    {/if}
     </main>
   </div><!-- end body -->
 
@@ -1587,6 +1745,27 @@
 {/if}
 
 <!-- Help -->
+{#if showWhatsNewModal}
+  <div class="modal-backdrop" onclick={(e) => { if (e.target === e.currentTarget) showWhatsNewModal = false; }} onkeydown={(e) => { if (e.key === "Escape") showWhatsNewModal = false; }} role="dialog" aria-modal="true" tabindex="-1">
+    <div class="modal-box w-full max-w-md">
+      <div class="px-5 py-4 border-b border-overlay/[0.06] flex items-center justify-between">
+        <div><h3 class="modal-title mb-0">What's new in v{whatsNewVersion}</h3><p class="text-[11px] text-fg/30 mt-0.5">Clipora just updated</p></div>
+        <button onclick={() => (showWhatsNewModal = false)} class="text-fg/25 hover:text-fg/70 transition-colors" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="p-5 max-h-[55vh] overflow-y-auto custom-scrollbar">
+        {#if whatsNewNotes}
+          <p class="text-[12.5px] text-fg/65 leading-relaxed whitespace-pre-wrap">{whatsNewNotes}</p>
+        {:else}
+          <p class="text-[12.5px] text-fg/35">No release notes for this version.</p>
+        {/if}
+      </div>
+      <div class="px-5 py-3 border-t border-overlay/[0.05] flex justify-end">
+        <button onclick={() => (showWhatsNewModal = false)} class="btn-primary">Got it</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if showHelpModal}
   <div class="modal-backdrop" onclick={(e) => { if (e.target === e.currentTarget) showHelpModal = false; }} onkeydown={(e) => { if (e.key === "Escape") showHelpModal = false; }} role="dialog" aria-modal="true" tabindex="-1">
     <div class="modal-box w-full max-w-xl">
@@ -1685,68 +1864,6 @@
 {/if}
 
 <!-- Snippets manager -->
-{#if showSnippetsModal}
-  <div class="modal-backdrop" onclick={(e) => { if (e.target === e.currentTarget) showSnippetsModal = false; }} onkeydown={(e) => { if (e.key === "Escape") { if (editSnippetId !== null) editSnippetId = null; else showSnippetsModal = false; } }} role="dialog" aria-modal="true" tabindex="-1">
-    <div class="modal-box w-full max-w-lg">
-      <div class="px-5 py-4 border-b border-overlay/[0.06] flex items-center justify-between">
-        <div><h3 class="modal-title mb-0">Snippets</h3><p class="text-[11px] text-fg/30 mt-0.5">Reusable text with smart variables</p></div>
-        <button onclick={() => (showSnippetsModal = false)} class="text-fg/25 hover:text-fg/70 transition-colors" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-      </div>
-
-      {#if editSnippetId !== null}
-        <!-- Editor -->
-        <div class="p-5 space-y-3">
-          <div>
-            <label for="snip-name" class="modal-field-label">Name</label>
-            <input id="snip-name" type="text" bind:value={editSnippetName} placeholder="e.g. Meeting notes" class="modal-input w-full" />
-          </div>
-          <div>
-            <label for="snip-body" class="modal-field-label">Body</label>
-            <textarea id="snip-body" bind:value={editSnippetBody} rows="6" placeholder="Type your snippet… use variables below" class="modal-input w-full resize-none font-mono text-[12px]"></textarea>
-          </div>
-          <div class="p-2.5 bg-overlay/[0.03] rounded-lg border border-overlay/[0.05]">
-            <p class="text-[10px] text-fg/40 leading-relaxed">Variables: <span class="text-[#AEB291]/80 font-mono">&lbrace;&lbrace;clipboard&rbrace;&rbrace; &lbrace;&lbrace;date&rbrace;&rbrace; &lbrace;&lbrace;time&rbrace;&rbrace; &lbrace;&lbrace;datetime&rbrace;&rbrace; &lbrace;&lbrace;date:%d %b %Y&rbrace;&rbrace; &lbrace;&lbrace;uuid&rbrace;&rbrace; &lbrace;&lbrace;input:Name&rbrace;&rbrace;</span></p>
-          </div>
-          <div class="flex justify-end gap-2 pt-1">
-            <button onclick={cancelSnippetEdit} class="btn-ghost">Cancel</button>
-            <button onclick={saveSnippet} class="btn-primary">Save</button>
-          </div>
-        </div>
-      {:else}
-        <!-- List -->
-        <div class="p-3 max-h-[60vh] overflow-y-auto custom-scrollbar">
-          {#if snippets.length === 0}
-            <div class="px-3 py-8 text-center text-[12px] text-fg/35">No snippets yet.<br />Create one to reuse text with variables.</div>
-          {:else}
-            <div class="space-y-1">
-              {#each snippets as s}
-                <div class="group/snip flex items-center gap-2 p-2.5 rounded-lg hover:bg-overlay/[0.04]">
-                  <div class="min-w-0 flex-1">
-                    <div class="text-[13px] font-medium text-fg/80 truncate">{s.name}</div>
-                    <div class="text-[11px] text-fg/35 truncate">{s.body}</div>
-                  </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button onclick={() => useSnippet(s)} class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#FF8A3D] text-black hover:bg-[#ff9a56] transition-colors">Use</button>
-                    <button onclick={() => startEditSnippet(s)} aria-label="Edit" class="p-1.5 rounded-md text-fg/40 hover:text-fg/80 hover:bg-overlay/[0.07] transition-all">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    </button>
-                    <button onclick={() => removeSnippet(s.id)} aria-label="Delete" class="p-1.5 rounded-md text-fg/40 hover:text-[#FF8A3D] hover:bg-[#FF8A3D]/[0.1] transition-all">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                    </button>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          {/if}
-        </div>
-        <div class="px-5 py-3 border-t border-overlay/[0.05] flex justify-end">
-          <button onclick={startNewSnippet} class="btn-primary">New snippet</button>
-        </div>
-      {/if}
-    </div>
-  </div>
-{/if}
-
 <!-- Fill snippet inputs -->
 {#if useSnippetTarget}
   <div class="modal-backdrop" onclick={(e) => { if (e.target === e.currentTarget) useSnippetTarget = null; }} onkeydown={(e) => { if (e.key === "Escape") useSnippetTarget = null; }} role="dialog" aria-modal="true" tabindex="-1">

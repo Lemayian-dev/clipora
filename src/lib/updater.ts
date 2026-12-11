@@ -12,6 +12,7 @@ const CHECK_TTL_MS = 6 * 60 * 60 * 1000;
 // Shared between the main window and the popup: same origin, same localStorage.
 const CACHE_KEY = "clipora-update-check";
 const DISMISSED_KEY = "clipora-update-dismissed";
+const SEEN_VERSION_KEY = "clipora-seen-version";
 
 // Installer file extensions to look for, in preference order, per OS.
 const INSTALLER_EXTENSIONS: Record<string, string[]> = {
@@ -145,6 +146,42 @@ export function isUpdateDismissed(version: string): boolean {
     return localStorage.getItem(DISMISSED_KEY) === version;
   } catch {
     return false;
+  }
+}
+
+/**
+ * The version this install last showed a "what's new" notice for. `null`
+ * means never recorded — including a brand-new install, which is exactly
+ * why callers must not show the notice on a `null` read (nothing to be new
+ * compared to).
+ */
+export function getLastSeenVersion(): string | null {
+  try {
+    return localStorage.getItem(SEEN_VERSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setLastSeenVersion(version: string): void {
+  try {
+    localStorage.setItem(SEEN_VERSION_KEY, version);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** This running version's own release notes, for the one-time "what's new" modal. */
+export async function getOwnReleaseNotes(version: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/v${version}`, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { body?: string };
+    return data.body?.trim() || null;
+  } catch {
+    return null;
   }
 }
 
